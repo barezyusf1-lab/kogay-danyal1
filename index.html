@@ -1198,7 +1198,16 @@ function renderDeputy() {
     bucket[p.owner_name] = (bucket[p.owner_name] || 0) + (p.amount || 0);
   }
   let names = [...new Set([...deputyOwners.map(o => o.owner_name), ...Object.keys(totals), ...Object.keys(pendingTotals), ...Object.keys(pendingDebtTotals)])];
-  if (filter) names = names.filter(n => n.toLowerCase().includes(filter));
+  if (filter) {
+    const ownerMap = {};
+    deputyOwners.forEach(o => { ownerMap[o.owner_name] = o; });
+    names = names.filter(n => {
+      const o = ownerMap[n] || {};
+      return n.toLowerCase().includes(filter)
+          || (o.uid || '').toLowerCase().includes(filter)
+          || (o.mobile || '').includes(filter);
+    });
+  }
   const esc = s => s.replace(/'/g, "\\'");
   document.getElementById('deputyList').innerHTML = `
     <h3 class="owner-list-title">قەرزەکانم</h3>
