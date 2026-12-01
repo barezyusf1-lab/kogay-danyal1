@@ -214,6 +214,14 @@
     white-space: nowrap;
   }
   .del-btn:hover { background: #b02a37; }
+  .ok-btn {
+    font-size: 12px;
+    padding: 4px 10px;
+    background: #28a745;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .ok-btn:hover { background: #218838; }
 
   .debt-list {
     list-style: none;
@@ -439,6 +447,11 @@
       </div>
       <ul class="debt-list" id="list-mine"></ul>
       <div class="total" id="total-mine"></div>
+      <div id="pendingBox-mine" hidden>
+        <h3 class="owner-list-title">پارەی وەرگیراوی چاوەڕوانی پەسەندکردن</h3>
+        <ul class="debt-list" id="pendingList-mine"></ul>
+        <div class="total" id="pendingTotal-mine"></div>
+      </div>
     </form>
 
     <button class="add-btn" type="button" id="addBtn" onclick="openModal()" title="زیادکردنی قەرز" hidden>+</button>
@@ -665,6 +678,7 @@ async function sbDelete(table, query) {
 }
 
 let currentView = 'menu';
+let currentUser = null;
 
 function show(view) {
   currentView = view;
@@ -677,7 +691,7 @@ function show(view) {
   closeModal();
   closeOwnerModal();
   if (view === 'debt-others') loadDebts('others');
-  if (view === 'debt-mine') loadDebts('mine');
+  if (view === 'debt-mine') { loadDebts('mine'); loadPendingPayments(); }
 }
 
 function openModal() {
@@ -930,7 +944,7 @@ document.getElementById('payForm').addEventListener('submit', async (e) => {
     const amount = parseInt(document.getElementById('payAmount').value);
     if (!amount || amount <= 0) { alert('بڕی پارە بنووسە'); return; }
     const notes = document.getElementById('payNotes').value.trim();
-    await sbPost('debts', {
+    const payData = {
       type: document.getElementById('payType').value,
       owner_name: document.getElementById('payOwner').value,
       amount: -amount,
@@ -938,7 +952,19 @@ document.getElementById('payForm').addEventListener('submit', async (e) => {
       receipt_img: null,
       debt_date: document.getElementById('payDate').value || null,
       notes: 'پارەدان' + (notes ? ' — ' + notes : ''),
-    });
+    };
+    if (currentUser && currentUser.role !== 'owner') {
+      await sbPost('pending_payments', {
+        type: payData.type,
+        owner_name: payData.owner_name,
+        amount: amount,
+        debt_date: payData.debt_date,
+        notes: payData.notes,
+      });
+      alert('پارەکە نێردرا — چاوەڕوانی پەسەندکردنی خاوەنە');
+    } else {
+      await sbPost('debts', payData);
+    }
     document.getElementById('payForm').reset();
     closePayModal();
     loadDebts(document.getElementById('payType').value);
@@ -962,6 +988,7 @@ document.getElementById('loginView').addEventListener('submit', async (e) => {
       return;
     }
     document.getElementById('loginView').hidden = true;
+    currentUser = u;
     if (u.role === 'owner') {
       show('menu');
     } else {
@@ -972,6 +999,61 @@ document.getElementById('loginView').addEventListener('submit', async (e) => {
     alert('هەڵە: ' + err.message);
   }
 });
+
+// پارەی وەرگیراوی چاوەڕوان لای خاوەن
+let pendingCache = [];
+
+async function loadPendingPayments() {
+  const box = document.getElementById('pendingBox-mine');
+  if (!currentUser || currentUser.role !== 'owner') { box.hidden = true; return; }
+  try {
+    const all = await sbGet('pending_payments');
+    const pending = all.filter(p => p.status === 'pending');
+    const approved = all.filter(p => p.status === 'approved');
+    pendingCache = pending;
+    document.getElementById('pendingList-mine').innerHTML = pending.length ? pending.map((p, i) => `
+      <li>
+        <div class="row">
+          <span class="name">${p.owner_name}</span>
+          <span class="amount">${p.amount}</span>
+        </div>
+        <div class="meta">${p.debt_date || ''}${p.notes ? ' · ' + p.notes : ''}</div>
+        <div class="row-btns" style="margin-top:8px;justify-content:flex-start;">
+          <button type="button" class="ok-btn" onclick="decidePayment(${i}, 'approved')">پەسەندکردن</button>
+          <button type="button" class="del-btn" onclick="decidePayment(${i}, 'rejected')">ڕەتکردنەوە</button>
+        </div>
+      </li>`).join('') : '<li><i>هیچ پارەیەکی چاوەڕوان نییە</i></li>';
+    document.getElementById('pendingTotal-mine').textContent =
+      'کۆی پارەی وەرگیراو: ' + approved.reduce((s, p) => s + (p.amount || 0), 0);
+    box.hidden = false;
+  } catch (err) {
+    box.hidden = true;
+  }
+}
+
+async function decidePayment(idx, decision) {
+  const p = pendingCache[idx];
+  if (!p) return;
+  try {
+    if (decision === 'approved') {
+      await sbPost('debts', {
+        type: p.type,
+        owner_name: p.owner_name,
+        amount: -p.amount,
+        receipt_no: null,
+        receipt_img: null,
+        debt_date: p.debt_date,
+        notes: 'پارەدان (پەسەندکراو)' + (p.notes ? ' — ' + p.notes : ''),
+      });
+    }
+    await sbPatch('pending_payments', `id=eq.${p.id}`, { status: decision });
+    loadPendingPayments();
+    loadDebts('mine');
+    loadDebts('others');
+  } catch (err) {
+    alert('هەڵە: ' + err.message);
+  }
+}
 
 // لیستی ناوی قەرزەکان بۆ مەندوب
 async function loadDeputyList() {
