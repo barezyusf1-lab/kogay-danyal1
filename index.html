@@ -418,6 +418,7 @@
 
     <form id="deputyView" hidden onsubmit="return false">
       <h1 class="form-title">کۆگای دانیاڵ</h1>
+      <div id="deputyList"></div>
     </form>
 
     <form id="debt-others" hidden onsubmit="return false">
@@ -964,11 +965,31 @@ document.getElementById('loginView').addEventListener('submit', async (e) => {
       show('menu');
     } else {
       document.getElementById('deputyView').hidden = false;
+      loadDeputyList();
     }
   } catch (err) {
     alert('هەڵە: ' + err.message);
   }
 });
+
+// لیستی ناوی قەرزەکان بۆ مەندوب
+async function loadDeputyList() {
+  try {
+    const [mine, others] = await Promise.all([
+      sbGet('owners', 'mine'),
+      sbGet('owners', 'others')
+    ]);
+    const render = arr => arr.map(o => `<li><span class="name">${o.owner_name}</span></li>`).join('')
+      || '<li><i>هیچ ناوێک نییە</i></li>';
+    document.getElementById('deputyList').innerHTML = `
+      <h3 class="owner-list-title">قەرزی خۆم</h3>
+      <ul class="debt-list">${render(mine)}</ul>
+      <h3 class="owner-list-title">قەرزی خەڵک</h3>
+      <ul class="debt-list">${render(others)}</ul>`;
+  } catch (err) {
+    document.getElementById('deputyList').innerHTML = '<i>هەڵە لە بارکردندا</i>';
+  }
+}
 
 // بەکارهێنەرانی ئایدی/ژمارەی نهێنی
 async function sha256Hex(text) {
