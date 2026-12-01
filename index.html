@@ -942,6 +942,7 @@ document.getElementById('payForm').addEventListener('submit', async (e) => {
     document.getElementById('payForm').reset();
     closePayModal();
     loadDebts(document.getElementById('payType').value);
+    if (!document.getElementById('deputyView').hidden) loadDeputyList();
   } catch (err) {
     alert('هەڵە: ' + err.message);
   }
@@ -975,12 +976,30 @@ document.getElementById('loginView').addEventListener('submit', async (e) => {
 // لیستی ناوی قەرزەکان بۆ مەندوب
 async function loadDeputyList() {
   try {
-    const others = await sbGet('owners', 'others');
-    const render = arr => arr.map(o => `<li><span class="name">${o.owner_name}</span></li>`).join('')
-      || '<li><i>هیچ ناوێک نییە</i></li>';
+    const [owners, debts] = await Promise.all([
+      sbGet('owners', 'others'),
+      sbGet('debts', 'others')
+    ]);
+    debtsCache['others'] = debts;
+    const totals = {};
+    for (const d of debts) {
+      totals[d.owner_name] = (totals[d.owner_name] || 0) + (d.amount || 0);
+    }
+    const names = [...new Set([...owners.map(o => o.owner_name), ...Object.keys(totals)])];
+    const esc = s => s.replace(/'/g, "\\'");
     document.getElementById('deputyList').innerHTML = `
       <h3 class="owner-list-title">قەرزی خەڵک</h3>
-      <ul class="debt-list">${render(others)}</ul>`;
+      <ul class="debt-list">` +
+      (names.length ? names.map(n => `
+        <li>
+          <div class="row">
+            <span class="name">${n}</span>
+            <span class="amount">${totals[n] || 0}</span>
+            <button type="button" class="info-btn" onclick="openInfoModal('others', '${esc(n)}')">زانیاری</button>
+            <button type="button" class="pay-btn" onclick="openPayModal('others', '${esc(n)}')">وەرگرتن</button>
+          </div>
+        </li>`).join('') : '<li><i>هیچ ناوێک نییە</i></li>') +
+      `</ul>`;
   } catch (err) {
     document.getElementById('deputyList').innerHTML = '<i>هەڵە لە بارکردندا</i>';
   }
