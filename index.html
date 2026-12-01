@@ -41,6 +41,12 @@
     cursor: pointer;
   }
   .menu button:hover { background: #16304f; }
+  .menu button.small {
+    font-size: 18px;
+    padding: 14px 16px;
+    background: #6c757d;
+  }
+  .menu button.small:hover { background: #545b62; }
   button.back {
     position: fixed;
     top: 20px;
@@ -192,6 +198,20 @@
     color: #28a745;
     word-break: break-all;
   }
+  .row-btns {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .del-btn {
+    font-size: 12px;
+    padding: 4px 10px;
+    background: #dc3545;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .del-btn:hover { background: #b02a37; }
 
   .debt-list {
     list-style: none;
@@ -378,6 +398,7 @@
     <div class="menu" id="menu">
       <button type="button" onclick="show('debt-others')">قەرزی کێم لەسەرە</button>
       <button type="button" onclick="show('debt-mine')">قەرزەکانم</button>
+      <button type="button" class="small" onclick="openPassModal()">گۆڕینی ژمارەی نهێنی</button>
     </div>
 
     <form id="debt-others" hidden onsubmit="return false">
@@ -494,6 +515,38 @@
       </div>
     </div>
 
+    <!-- پۆپ ئەپی گۆڕینی ژمارەی نهێنی -->
+    <div class="modal-overlay" id="passModal" hidden>
+      <div class="modal">
+        <button class="close" type="button" onclick="closePassModal()">&times;</button>
+        <h2>گۆڕینی ژمارەی نهێنی</h2>
+        <form id="passForm">
+          <label>
+            ئایدی
+            <input type="text" id="puid" placeholder="ئایدی">
+          </label>
+          <label>
+            ناوی بەکارهێنەر
+            <input type="text" id="pusername" placeholder="ناو">
+          </label>
+          <label>
+            ژمارەی نهێنی
+            <input type="password" id="ppassword" placeholder="ژمارەی نهێنی">
+          </label>
+          <label>
+            دەسەڵات
+            <select id="prole">
+              <option value="owner">خاوەن</option>
+              <option value="deputy">مەندوب</option>
+            </select>
+          </label>
+          <button type="submit">پاشەکەوت</button>
+        </form>
+        <h3 class="owner-list-title">ئەوانەی ئایدی و ژمارەی نهێنییان پێدراوە</h3>
+        <table class="owner-table" id="passTable"></table>
+      </div>
+    </div>
+
     <!-- پۆپ ئەپی زیادکردنی ناوی قەرز -->
     <div class="modal-overlay" id="ownerModal" hidden>
       <div class="modal">
@@ -562,6 +615,32 @@ async function sbPost(table, data) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.message || ('هەڵە: ' + res.status));
   }
+}
+
+async function sbPatch(table, query, data) {
+  const res = await fetch(`${SUPABASE_URL}/${table}?${query}`, {
+    method: 'PATCH',
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': 'Bearer ' + SUPABASE_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=minimal'
+    },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) throw new Error('هەڵە: ' + res.status);
+}
+
+async function sbDelete(table, query) {
+  const res = await fetch(`${SUPABASE_URL}/${table}?${query}`, {
+    method: 'DELETE',
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': 'Bearer ' + SUPABASE_KEY,
+      'Prefer': 'return=minimal'
+    }
+  });
+  if (!res.ok) throw new Error('هەڵە: ' + res.status);
 }
 
 let currentView = 'menu';
@@ -842,6 +921,83 @@ document.getElementById('payForm').addEventListener('submit', async (e) => {
     document.getElementById('payForm').reset();
     closePayModal();
     loadDebts(document.getElementById('payType').value);
+  } catch (err) {
+    alert('هەڵە: ' + err.message);
+  }
+});
+
+// بەکارهێنەرانی ئایدی/ژمارەی نهێنی
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function openPassModal() {
+  document.getElementById('passModal').hidden = false;
+  document.getElementById('passForm').reset();
+  loadPassUsers();
+}
+
+function closePassModal() {
+  document.getElementById('passModal').hidden = true;
+}
+
+async function loadPassUsers() {
+  const users = await sbGet('app_users');
+  const table = document.getElementById('passTable');
+  table.innerHTML = `
+    <tr><th>ئایدی</th><th>ناوی بەکارهێنەر</th><th>دەسەڵات</th><th></th></tr>` +
+    users.map(u => `
+      <tr>
+        <td>${u.uid}</td>
+        <td>${u.username}</td>
+        <td>${u.role === 'owner' ? 'خاوەن' : 'مەندوب'}</td>
+        <td class="row-btns">
+          <button type="button" class="info-btn" onclick="changePass(${u.id})">گۆڕینی ژمارەی نهێنی</button>
+          <button type="button" class="del-btn" onclick="deletePassUser(${u.id})">ڕەشکردنەوە</button>
+        </td>
+      </tr>`).join('');
+}
+
+async function changePass(id) {
+  const pw = prompt('ژمارەی نهێنی نوێ بنووسە');
+  if (!pw) return;
+  try {
+    await sbPatch('app_users', `id=eq.${id}`, { password_hash: await sha256Hex(pw) });
+    loadPassUsers();
+  } catch (err) {
+    alert('هەڵە: ' + err.message);
+  }
+}
+
+async function deletePassUser(id) {
+  if (!confirm('دڵنیایت لەم کەسە بسڕیتەوە؟')) return;
+  try {
+    await sbDelete('app_users', `id=eq.${id}`);
+    loadPassUsers();
+  } catch (err) {
+    alert('هەڵە: ' + err.message);
+  }
+}
+
+document.getElementById('passForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const uid = document.getElementById('puid').value.trim();
+    const username = document.getElementById('pusername').value.trim();
+    const password = document.getElementById('ppassword').value;
+    const role = document.getElementById('prole').value;
+    if (!uid || !username || !password) { alert('هەموو خانەکان پێویستن'); return; }
+    const existing = await sbGet('app_users');
+    if (existing.some(u => u.uid === uid)) { alert('ئایدی پێشتر بەکارهاتووە'); return; }
+    await sbPost('app_users', {
+      uid: uid,
+      username: username,
+      password_hash: await sha256Hex(password),
+      role: role
+    });
+    e.target.reset();
+    loadPassUsers();
   } catch (err) {
     alert('هەڵە: ' + err.message);
   }
