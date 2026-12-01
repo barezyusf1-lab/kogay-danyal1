@@ -426,6 +426,7 @@
 
     <form id="deputyView" hidden onsubmit="return false">
       <h1 class="form-title">کۆگای دانیاڵ</h1>
+      <button type="button" class="search-btn" style="margin-bottom:14px;" onclick="loadDeputyList()">ڕیفرێش</button>
       <div id="deputyList"></div>
     </form>
 
@@ -542,6 +543,51 @@
           <label>
             تێبینی
             <textarea id="payNotes" rows="3" placeholder="تێبینی..."></textarea>
+          </label>
+          <button type="submit">تۆمارکردن</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- پۆپ ئەپی زیادکردنی قەرز بۆ مەندوب -->
+    <div class="modal-overlay" id="deputyDebtModal" hidden>
+      <div class="modal">
+        <button class="close" type="button" onclick="closeDeputyDebtModal()">&times;</button>
+        <h2>زیادکردنی قەرز</h2>
+        <form id="deputyDebtForm">
+          <label>
+            ناوی خاوەن قەرز
+            <select id="dd_owner"><option value="">— هەڵبژێرە —</option></select>
+          </label>
+          <label>
+            بڕی قەرز
+            <input type="number" id="dd_amount" min="0" placeholder="0">
+          </label>
+          <label>
+            ژمارەی پسولە
+            <input type="text" id="dd_receipt_no" placeholder="ئارەزوومەندانە">
+          </label>
+          <label>
+            وێنەی پسولە
+            <div class="img-pick">
+              <label class="img-opt">
+                هەڵبژاردن لە فایل
+                <input type="file" id="dd_img_file" accept="image/*" hidden>
+              </label>
+              <label class="img-opt">
+                وێنەگرتن
+                <input type="file" id="dd_img_cam" accept="image/*" capture="environment" hidden>
+              </label>
+            </div>
+            <span class="img-name" id="dd_img_name"></span>
+          </label>
+          <label>
+            بەروار
+            <input type="date" id="dd_date">
+          </label>
+          <label>
+            تێبینی
+            <textarea id="dd_notes" rows="3" placeholder="تێبینی..."></textarea>
           </label>
           <button type="submit">تۆمارکردن</button>
         </form>
@@ -1000,6 +1046,63 @@ document.getElementById('loginView').addEventListener('submit', async (e) => {
   }
 });
 
+// زیادکردنی قەرز بۆ مەندوب
+function openDeputyDebtModal(prefillName) {
+  const sel = document.getElementById('dd_owner');
+  sel.innerHTML = '<option value="">— هەڵبژێرە —</option>' +
+    deputyOwners.map(o => `<option value="${o.owner_name}">${o.owner_name}</option>`).join('');
+  if (prefillName) sel.value = prefillName;
+  document.getElementById('deputyDebtForm').reset();
+  document.getElementById('dd_img_name').textContent = '';
+  if (prefillName) sel.value = prefillName;
+  document.getElementById('deputyDebtModal').hidden = false;
+}
+
+function closeDeputyDebtModal() {
+  document.getElementById('deputyDebtModal').hidden = true;
+}
+
+(function bindDeputyImg() {
+  const inputs = [document.getElementById('dd_img_file'), document.getElementById('dd_img_cam')];
+  const nameEl = document.getElementById('dd_img_name');
+  inputs.forEach(inp => inp.addEventListener('change', () => {
+    if (!inp.files[0]) return;
+    inputs.forEach(o => { if (o !== inp) o.value = ''; });
+    nameEl.textContent = '✓ ' + inp.files[0].name;
+  }));
+})();
+
+document.getElementById('deputyDebtForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const owner_name = document.getElementById('dd_owner').value;
+    if (!owner_name) { alert('ناوی خاوەن قەرز هەڵبژێرە'); return; }
+    let receiptImg = null;
+    const file = [document.getElementById('dd_img_file'), document.getElementById('dd_img_cam')]
+      .map(i => i.files[0]).find(f => f && f.size > 0);
+    if (file) {
+      receiptImg = await new Promise(resolve => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.readAsDataURL(file);
+      });
+    }
+    await sbPost('debts', {
+      type: 'mine',
+      owner_name: owner_name,
+      amount: parseInt(document.getElementById('dd_amount').value) || 0,
+      receipt_no: document.getElementById('dd_receipt_no').value.trim() || null,
+      receipt_img: receiptImg,
+      debt_date: document.getElementById('dd_date').value || null,
+      notes: document.getElementById('dd_notes').value.trim() || null,
+    });
+    closeDeputyDebtModal();
+    loadDeputyList();
+  } catch (err) {
+    alert('هەڵە: ' + err.message);
+  }
+});
+
 // پارەی وەرگیراوی چاوەڕوان لای خاوەن
 let pendingCache = [];
 
@@ -1056,6 +1159,8 @@ async function decidePayment(idx, decision) {
 }
 
 // لیستی ناوی قەرزەکان بۆ مەندوب
+let deputyOwners = [];
+
 async function loadDeputyList() {
   try {
     const [owners, debts, pendings] = await Promise.all([
@@ -1064,6 +1169,7 @@ async function loadDeputyList() {
       sbGet('pending_payments')
     ]);
     debtsCache['mine'] = debts;
+    deputyOwners = owners;
     const totals = {};
     for (const d of debts) {
       totals[d.owner_name] = (totals[d.owner_name] || 0) + (d.amount || 0);
@@ -1084,6 +1190,7 @@ async function loadDeputyList() {
             <span class="amount">${(totals[n] || 0) - (pendingTotals[n] || 0)}</span>
             <button type="button" class="info-btn" onclick="openInfoModal('mine', '${esc(n)}')">زانیاری</button>
             <button type="button" class="pay-btn" onclick="openPayModal('mine', '${esc(n)}')">وەرگرتن</button>
+            <button type="button" class="ok-btn" onclick="openDeputyDebtModal('${esc(n)}')">زیادکردن</button>
           </div>
         </li>`).join('') : '<li><i>هیچ ناوێک نییە</i></li>') +
       `</ul>`;
