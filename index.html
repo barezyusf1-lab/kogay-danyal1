@@ -445,7 +445,6 @@
       <div id="pendingBox-mine" hidden>
         <h3 class="owner-list-title">پارەی وەرگیراوی چاوەڕوانی پەسەندکردن</h3>
         <ul class="debt-list" id="pendingList-mine"></ul>
-        <div class="total" id="pendingTotal-mine"></div>
       </div>
       <div class="search-row">
         <input type="text" id="debtSearch-mine" placeholder="گەڕان بە ناو..." onkeydown="if(event.key==='Enter')filterDebts('mine')">
@@ -1112,7 +1111,6 @@ async function loadPendingPayments() {
   try {
     const all = await sbGet('pending_payments');
     const pending = all.filter(p => p.status === 'pending');
-    const approved = all.filter(p => p.status === 'approved');
     pendingCache = pending;
     document.getElementById('pendingList-mine').innerHTML = pending.length ? pending.map((p, i) => `
       <li>
@@ -1126,8 +1124,6 @@ async function loadPendingPayments() {
           <button type="button" class="del-btn" onclick="decidePayment(${i}, 'rejected')">ڕەتکردنەوە</button>
         </div>
       </li>`).join('') : '<li><i>هیچ پارەیەکی چاوەڕوان نییە</i></li>';
-    document.getElementById('pendingTotal-mine').textContent =
-      'کۆی پارەی وەرگیراو: ' + approved.reduce((s, p) => s + (p.amount || 0), 0);
     box.hidden = false;
   } catch (err) {
     box.hidden = true;
