@@ -397,11 +397,28 @@
   <div class="container">
     <h1>کۆگای دانیاڵ</h1>
 
-    <div class="menu" id="menu">
+    <form id="loginView">
+      <h1 class="form-title">چوونەژوورەوە</h1>
+      <label>
+        ئایدی
+        <input type="text" id="loginUid" placeholder="ئایدی">
+      </label>
+      <label>
+        ژمارەی نهێنی
+        <input type="password" id="loginPw" placeholder="ژمارەی نهێنی">
+      </label>
+      <button type="submit">چوونەژوورەوە</button>
+    </form>
+
+    <div class="menu" id="menu" hidden>
       <button type="button" onclick="show('debt-others')">قەرزی کێم لەسەرە</button>
       <button type="button" onclick="show('debt-mine')">قەرزەکانم</button>
       <button type="button" class="red" onclick="openPassModal()">پێدانی ئایدی</button>
     </div>
+
+    <form id="deputyView" hidden onsubmit="return false">
+      <h1 class="form-title">کۆگای دانیاڵ</h1>
+    </form>
 
     <form id="debt-others" hidden onsubmit="return false">
       <h1 class="form-title">قەرزی کێم لەسەرە</h1>
@@ -426,7 +443,7 @@
     <button class="add-btn" type="button" id="addBtn" onclick="openModal()" title="زیادکردنی قەرز" hidden>+</button>
 
     <!-- دوگمەی + لەسەر لاپەڕە سەرەکی -->
-    <button class="add-btn" type="button" id="addOwnerBtn" onclick="openOwnerModal()" title="زیادکردنی ناوی قەرز">+</button>
+    <button class="add-btn" type="button" id="addOwnerBtn" onclick="openOwnerModal()" title="زیادکردنی ناوی قەرز" hidden>+</button>
 
     <div class="modal-overlay" id="modal" hidden>
       <div class="modal">
@@ -924,6 +941,30 @@ document.getElementById('payForm').addEventListener('submit', async (e) => {
     document.getElementById('payForm').reset();
     closePayModal();
     loadDebts(document.getElementById('payType').value);
+  } catch (err) {
+    alert('هەڵە: ' + err.message);
+  }
+});
+
+// چوونەژوورەوە
+document.getElementById('loginView').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const uid = document.getElementById('loginUid').value.trim();
+    const pw = document.getElementById('loginPw').value;
+    if (!uid || !pw) { alert('ئایدی و ژمارەی نهێنی بنووسە'); return; }
+    const users = await sbGet('app_users');
+    const u = users.find(x => x.uid === uid);
+    if (!u || u.password_hash !== await sha256Hex(pw)) {
+      alert('ئایدی یان ژمارەی نهێنی هەڵەیە');
+      return;
+    }
+    document.getElementById('loginView').hidden = true;
+    if (u.role === 'owner') {
+      show('menu');
+    } else {
+      document.getElementById('deputyView').hidden = false;
+    }
   } catch (err) {
     alert('هەڵە: ' + err.message);
   }
