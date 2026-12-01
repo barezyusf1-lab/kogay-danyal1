@@ -840,13 +840,14 @@ function renderOwners(type, filter) {
   });
   const table = document.getElementById('table-' + type);
   table.innerHTML = `
-    <tr><th>ئایدی</th><th>ناوی خاوەن قەرز</th><th>ژمارە موبایل</th><th>ناونیشان</th></tr>` +
+    <tr><th>ئایدی</th><th>ناوی خاوەن قەرز</th><th>ژمارە موبایل</th><th>ناونیشان</th><th></th></tr>` +
     owners.map(o => `
       <tr>
         <td>${o.uid || ''}</td>
         <td>${o.owner_name}</td>
         <td>${o.mobile || ''}</td>
         <td>${o.address || ''}</td>
+        <td><button type="button" class="info-btn" onclick="editOwner('${type}', ${o.id})">گۆڕانکاری</button></td>
       </tr>`).join('');
 }
 
@@ -860,6 +861,8 @@ function filterOwners(type) {
 }
 
 function openOwnerModal() {
+  resetOwnerEdit('mine');
+  resetOwnerEdit('others');
   document.getElementById('ownerModal').hidden = false;
   switchOwnerTab('mine');
   loadOwners('mine');
@@ -870,26 +873,63 @@ function closeOwnerModal() {
   document.getElementById('ownerModal').hidden = true;
 }
 
+let editingOwner = null;
+
+function resetOwnerEdit(type) {
+  const prefix = type;
+  document.getElementById(prefix + '_uid').readOnly = false;
+  document.getElementById(prefix + '_uid').value = '';
+  const btn = document.querySelector('#ownerPanel-' + type + ' .owner-submit');
+  if (btn) btn.textContent = 'تۆمارکردن';
+  if (editingOwner && editingOwner.type === type) editingOwner = null;
+}
+
+function editOwner(type, id) {
+  const o = (ownersCache[type] || []).find(x => x.id === id);
+  if (!o) return;
+  const prefix = type;
+  document.getElementById(prefix + '_uid').value = o.uid || '';
+  document.getElementById(prefix + '_uid').readOnly = true;
+  document.getElementById(prefix + '_name').value = o.owner_name || '';
+  document.getElementById(prefix + '_mobile').value = o.mobile || '';
+  document.getElementById(prefix + '_address').value = o.address || '';
+  const btn = document.querySelector('#ownerPanel-' + type + ' .owner-submit');
+  if (btn) btn.textContent = 'نوێکردنەوە';
+  editingOwner = { type: type, id: id };
+}
+
 async function addOwner(type) {
-  const prefix = type === 'mine' ? 'mine' : 'others';
+  const prefix = type;
   const owner_name = document.getElementById(prefix + '_name').value.trim();
   if (!owner_name) { alert('ناوی خاوەن قەرز پێویستە'); return; }
   const uid = document.getElementById(prefix + '_uid').value.trim();
-  if (uid) {
-    const existing = await sbGet('owners', type);
-    if (existing.some(o => o.uid === uid)) {
-      alert('ئایدی پێشتر بەکارهاتووە');
-      return;
-    }
-  }
+  const mobile = document.getElementById(prefix + '_mobile').value.trim() || null;
+  const address = document.getElementById(prefix + '_address').value.trim() || null;
   try {
-    await sbPost('owners', {
-      type: type,
-      uid: uid || null,
-      owner_name: owner_name,
-      mobile: document.getElementById(prefix + '_mobile').value.trim() || null,
-      address: document.getElementById(prefix + '_address').value.trim() || null,
-    });
+    if (editingOwner && editingOwner.type === type) {
+      await sbPatch('owners', `id=eq.${editingOwner.id}`, {
+        owner_name: owner_name,
+        mobile: mobile,
+        address: address,
+      });
+      resetOwnerEdit(type);
+    } else {
+      if (uid) {
+        const existing = await sbGet('owners', type);
+        if (existing.some(o => o.uid === uid)) {
+          alert('ئایدی پێشتر بەکارهاتووە');
+          return;
+        }
+      }
+      await sbPost('owners', {
+        type: type,
+        uid: uid || null,
+        owner_name: owner_name,
+        mobile: mobile,
+        address: address,
+      });
+      document.getElementById(prefix + '_uid').readOnly = false;
+    }
   } catch (err) {
     alert('هەڵە: ' + err.message);
     return;
