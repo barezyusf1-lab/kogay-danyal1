@@ -443,7 +443,6 @@
     <form id="debt-mine" hidden onsubmit="return false">
       <h1 class="form-title">قەرزەکانم</h1>
       <div id="pendingBox-mine" hidden>
-        <h3 class="owner-list-title">پارەی وەرگیراوی چاوەڕوانی پەسەندکردن</h3>
         <ul class="debt-list" id="pendingList-mine"></ul>
       </div>
       <div class="search-row">
@@ -1112,6 +1111,7 @@ async function loadPendingPayments() {
     const all = await sbGet('pending_payments');
     const pending = all.filter(p => p.status === 'pending');
     pendingCache = pending;
+    if (!pending.length) { box.hidden = true; return; }
     document.getElementById('pendingList-mine').innerHTML = pending.length ? pending.map((p, i) => `
       <li>
         <div class="row">
