@@ -593,7 +593,8 @@ const SUPABASE_URL = 'https://idsdamsmpzacuwthyaod.supabase.co/rest/v1';
 const SUPABASE_KEY = 'sb_publishable_y6e0-IBCNPr3pP0E9VeGqA_9bjp0peI';
 
 async function sbGet(table, type) {
-  const res = await fetch(`${SUPABASE_URL}/${table}?type=eq.${type}&select=*`, {
+  const q = type ? `?type=eq.${type}&select=*` : '?select=*';
+  const res = await fetch(`${SUPABASE_URL}/${table}${q}`, {
     headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
   });
   if (!res.ok) throw new Error('گەڕان سەرکەوتوو نەبوو: ' + res.status);
