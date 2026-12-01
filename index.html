@@ -47,6 +47,8 @@
     background: #6c757d;
   }
   .menu button.small:hover { background: #545b62; }
+  .menu button.red { background: #dc3545; }
+  .menu button.red:hover { background: #b02a37; }
   button.back {
     position: fixed;
     top: 20px;
@@ -398,7 +400,7 @@
     <div class="menu" id="menu">
       <button type="button" onclick="show('debt-others')">قەرزی کێم لەسەرە</button>
       <button type="button" onclick="show('debt-mine')">قەرزەکانم</button>
-      <button type="button" class="small" onclick="openPassModal()">گۆڕینی ژمارەی نهێنی</button>
+      <button type="button" class="red" onclick="openPassModal()">پێدانی ئایدی</button>
     </div>
 
     <form id="debt-others" hidden onsubmit="return false">
