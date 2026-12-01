@@ -427,6 +427,10 @@
     <form id="deputyView" hidden onsubmit="return false">
       <h1 class="form-title">کۆگای دانیاڵ</h1>
       <button type="button" class="search-btn" style="margin-bottom:14px;" onclick="loadDeputyList()">ڕیفرێش</button>
+      <div class="search-row" style="margin-top:0;margin-bottom:14px;">
+        <input type="text" id="deputySearch" placeholder="گەڕان بە ناو..." onkeydown="if(event.key==='Enter')filterDeputy()">
+        <button type="button" class="search-btn" onclick="filterDeputy()">گەڕان</button>
+      </div>
       <div id="deputyList"></div>
     </form>
 
@@ -1157,6 +1161,8 @@ async function decidePayment(idx, decision) {
 
 // لیستی ناوی قەرزەکان بۆ مەندوب
 let deputyOwners = [];
+let deputyDebts = [];
+let deputyPendings = [];
 
 async function loadDeputyList() {
   try {
@@ -1167,35 +1173,47 @@ async function loadDeputyList() {
     ]);
     debtsCache['mine'] = debts;
     deputyOwners = owners;
-    const totals = {};
-    for (const d of debts) {
-      totals[d.owner_name] = (totals[d.owner_name] || 0) + (d.amount || 0);
-    }
-    const pendingTotals = {};
-    const pendingDebtTotals = {};
-    for (const p of pendings.filter(p => p.status === 'pending' && p.type === 'mine')) {
-      const bucket = p.kind === 'debt' ? pendingDebtTotals : pendingTotals;
-      bucket[p.owner_name] = (bucket[p.owner_name] || 0) + (p.amount || 0);
-    }
-    const names = [...new Set([...owners.map(o => o.owner_name), ...Object.keys(totals), ...Object.keys(pendingTotals), ...Object.keys(pendingDebtTotals)])];
-    const esc = s => s.replace(/'/g, "\\'");
-    document.getElementById('deputyList').innerHTML = `
-      <h3 class="owner-list-title">قەرزەکانم</h3>
-      <ul class="debt-list">` +
-      (names.length ? names.map(n => `
-        <li>
-          <div class="row">
-            <span class="name">${n}</span>
-            <span class="amount">${(totals[n] || 0) - (pendingTotals[n] || 0) + (pendingDebtTotals[n] || 0)}</span>
-            <button type="button" class="info-btn" onclick="openInfoModal('mine', '${esc(n)}')">زانیاری</button>
-            <button type="button" class="pay-btn" onclick="openPayModal('mine', '${esc(n)}')">وەرگرتن</button>
-            <button type="button" class="ok-btn" onclick="openDeputyDebtModal('${esc(n)}')">زیادکردن</button>
-          </div>
-        </li>`).join('') : '<li><i>هیچ ناوێک نییە</i></li>') +
-      `</ul>`;
+    deputyDebts = debts;
+    deputyPendings = pendings;
+    renderDeputy();
   } catch (err) {
     document.getElementById('deputyList').innerHTML = '<i>هەڵە لە بارکردندا</i>';
   }
+}
+
+function filterDeputy() {
+  renderDeputy();
+}
+
+function renderDeputy() {
+  const filter = (document.getElementById('deputySearch')?.value || '').trim().toLowerCase();
+  const totals = {};
+  for (const d of deputyDebts) {
+    totals[d.owner_name] = (totals[d.owner_name] || 0) + (d.amount || 0);
+  }
+  const pendingTotals = {};
+  const pendingDebtTotals = {};
+  for (const p of deputyPendings.filter(p => p.status === 'pending' && p.type === 'mine')) {
+    const bucket = p.kind === 'debt' ? pendingDebtTotals : pendingTotals;
+    bucket[p.owner_name] = (bucket[p.owner_name] || 0) + (p.amount || 0);
+  }
+  let names = [...new Set([...deputyOwners.map(o => o.owner_name), ...Object.keys(totals), ...Object.keys(pendingTotals), ...Object.keys(pendingDebtTotals)])];
+  if (filter) names = names.filter(n => n.toLowerCase().includes(filter));
+  const esc = s => s.replace(/'/g, "\\'");
+  document.getElementById('deputyList').innerHTML = `
+    <h3 class="owner-list-title">قەرزەکانم</h3>
+    <ul class="debt-list">` +
+    (names.length ? names.map(n => `
+      <li>
+        <div class="row">
+          <span class="name">${n}</span>
+          <span class="amount">${(totals[n] || 0) - (pendingTotals[n] || 0) + (pendingDebtTotals[n] || 0)}</span>
+          <button type="button" class="info-btn" onclick="openInfoModal('mine', '${esc(n)}')">زانیاری</button>
+          <button type="button" class="pay-btn" onclick="openPayModal('mine', '${esc(n)}')">وەرگرتن</button>
+          <button type="button" class="ok-btn" onclick="openDeputyDebtModal('${esc(n)}')">زیادکردن</button>
+        </div>
+      </li>`).join('') : '<li><i>هیچ ناوێک نییە</i></li>') +
+    `</ul>`;
 }
 
 // بەکارهێنەرانی ئایدی/ژمارەی نهێنی
