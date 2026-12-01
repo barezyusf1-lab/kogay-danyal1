@@ -560,7 +560,7 @@
         <form id="deputyDebtForm">
           <label>
             ناوی خاوەن قەرز
-            <select id="dd_owner"><option value="">— هەڵبژێرە —</option></select>
+            <input type="text" id="dd_owner" placeholder="ناو">
           </label>
           <label>
             بڕی قەرز
@@ -1053,14 +1053,12 @@ document.getElementById('loginView').addEventListener('submit', async (e) => {
 
 // زیادکردنی قەرز بۆ مەندوب
 function openDeputyDebtModal(prefillName) {
-  const sel = document.getElementById('dd_owner');
-  sel.innerHTML = '<option value="">— هەڵبژێرە —</option>' +
-    deputyOwners.map(o => `<option value="${o.owner_name}">${o.owner_name}</option>`).join('');
+  const inp = document.getElementById('dd_owner');
+  inp.readOnly = !!prefillName;
+  inp.value = prefillName || '';
   document.getElementById('deputyDebtForm').reset();
-  sel.innerHTML = '<option value="">— هەڵبژێرە —</option>' +
-    deputyOwners.map(o => `<option value="${o.owner_name}">${o.owner_name}</option>`).join('');
-  sel.value = prefillName || '';
-  sel.disabled = !!prefillName;
+  inp.readOnly = !!prefillName;
+  inp.value = prefillName || '';
   document.getElementById('dd_img_name').textContent = '';
   document.getElementById('deputyDebtModal').hidden = false;
 }
@@ -1083,7 +1081,7 @@ document.getElementById('deputyDebtForm').addEventListener('submit', async (e) =
   e.preventDefault();
   try {
     const owner_name = document.getElementById('dd_owner').value;
-    if (!owner_name) { alert('ناوی خاوەن قەرز دیاریکراو نییە'); return; }
+    if (!owner_name) { alert('ناوی خاوەن قەرز بنووسە'); return; }
     let receiptImg = null;
     const file = [document.getElementById('dd_img_file'), document.getElementById('dd_img_cam')]
       .map(i => i.files[0]).find(f => f && f.size > 0);
