@@ -975,15 +975,10 @@ document.getElementById('loginView').addEventListener('submit', async (e) => {
 // لیستی ناوی قەرزەکان بۆ مەندوب
 async function loadDeputyList() {
   try {
-    const [mine, others] = await Promise.all([
-      sbGet('owners', 'mine'),
-      sbGet('owners', 'others')
-    ]);
+    const others = await sbGet('owners', 'others');
     const render = arr => arr.map(o => `<li><span class="name">${o.owner_name}</span></li>`).join('')
       || '<li><i>هیچ ناوێک نییە</i></li>';
     document.getElementById('deputyList').innerHTML = `
-      <h3 class="owner-list-title">قەرزی خۆم</h3>
-      <ul class="debt-list">${render(mine)}</ul>
       <h3 class="owner-list-title">قەرزی خەڵک</h3>
       <ul class="debt-list">${render(others)}</ul>`;
   } catch (err) {
