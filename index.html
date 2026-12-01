@@ -978,7 +978,7 @@ async function loadDeputyList() {
   try {
     const [owners, debts] = await Promise.all([
       sbGet('owners', 'others'),
-      sbGet('debts', 'others')
+      sbGet('debts')
     ]);
     debtsCache['others'] = debts;
     const totals = {};
