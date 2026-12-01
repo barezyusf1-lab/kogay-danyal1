@@ -557,7 +557,7 @@
         <form id="deputyDebtForm">
           <label>
             ناوی خاوەن قەرز
-            <select id="dd_owner"><option value="">— هەڵبژێرە —</option></select>
+            <input type="text" id="dd_owner" disabled>
           </label>
           <label>
             بڕی قەرز
@@ -1006,6 +1006,7 @@ document.getElementById('payForm').addEventListener('submit', async (e) => {
         amount: amount,
         debt_date: payData.debt_date,
         notes: payData.notes,
+        kind: 'payment',
       });
       alert('پارەکە نێردرا — چاوەڕوانی پەسەندکردنی خاوەنە');
     } else {
@@ -1048,13 +1049,10 @@ document.getElementById('loginView').addEventListener('submit', async (e) => {
 
 // زیادکردنی قەرز بۆ مەندوب
 function openDeputyDebtModal(prefillName) {
-  const sel = document.getElementById('dd_owner');
-  sel.innerHTML = '<option value="">— هەڵبژێرە —</option>' +
-    deputyOwners.map(o => `<option value="${o.owner_name}">${o.owner_name}</option>`).join('');
-  if (prefillName) sel.value = prefillName;
+  document.getElementById('dd_owner').value = prefillName || '';
   document.getElementById('deputyDebtForm').reset();
+  document.getElementById('dd_owner').value = prefillName || '';
   document.getElementById('dd_img_name').textContent = '';
-  if (prefillName) sel.value = prefillName;
   document.getElementById('deputyDebtModal').hidden = false;
 }
 
@@ -1076,7 +1074,7 @@ document.getElementById('deputyDebtForm').addEventListener('submit', async (e) =
   e.preventDefault();
   try {
     const owner_name = document.getElementById('dd_owner').value;
-    if (!owner_name) { alert('ناوی خاوەن قەرز هەڵبژێرە'); return; }
+    if (!owner_name) { alert('ناوی خاوەن قەرز دیاریکراو نییە'); return; }
     let receiptImg = null;
     const file = [document.getElementById('dd_img_file'), document.getElementById('dd_img_cam')]
       .map(i => i.files[0]).find(f => f && f.size > 0);
@@ -1087,7 +1085,7 @@ document.getElementById('deputyDebtForm').addEventListener('submit', async (e) =
         r.readAsDataURL(file);
       });
     }
-    await sbPost('debts', {
+    await sbPost('pending_payments', {
       type: 'mine',
       owner_name: owner_name,
       amount: parseInt(document.getElementById('dd_amount').value) || 0,
@@ -1095,7 +1093,9 @@ document.getElementById('deputyDebtForm').addEventListener('submit', async (e) =
       receipt_img: receiptImg,
       debt_date: document.getElementById('dd_date').value || null,
       notes: document.getElementById('dd_notes').value.trim() || null,
+      kind: 'debt',
     });
+    alert('قەرزەکە نێردرا — چاوەڕوانی پەسەندکردنی خاوەنە');
     closeDeputyDebtModal();
     loadDeputyList();
   } catch (err) {
@@ -1120,7 +1120,7 @@ async function loadPendingPayments() {
           <span class="name">${p.owner_name}</span>
           <span class="amount">${p.amount}</span>
         </div>
-        <div class="meta">${p.debt_date || ''}${p.notes ? ' · ' + p.notes : ''}</div>
+        <div class="meta">${p.kind === 'debt' ? 'قەرزی نوێ · ' : ''}${p.debt_date || ''}${p.notes ? ' · ' + p.notes : ''}</div>
         <div class="row-btns" style="margin-top:8px;justify-content:flex-end;">
           <button type="button" class="ok-btn" onclick="decidePayment(${i}, 'approved')">پەسەندکردن</button>
           <button type="button" class="del-btn" onclick="decidePayment(${i}, 'rejected')">ڕەتکردنەوە</button>
@@ -1139,14 +1139,15 @@ async function decidePayment(idx, decision) {
   if (!p) return;
   try {
     if (decision === 'approved') {
+      const isDebt = p.kind === 'debt';
       await sbPost('debts', {
         type: p.type,
         owner_name: p.owner_name,
-        amount: -p.amount,
-        receipt_no: null,
-        receipt_img: null,
+        amount: isDebt ? p.amount : -p.amount,
+        receipt_no: p.receipt_no || null,
+        receipt_img: p.receipt_img || null,
         debt_date: p.debt_date,
-        notes: 'پارەدان (پەسەندکراو)' + (p.notes ? ' — ' + p.notes : ''),
+        notes: (isDebt ? 'قەرز (پەسەندکراو)' : 'پارەدان (پەسەندکراو)') + (p.notes ? ' — ' + p.notes : ''),
       });
     }
     await sbPatch('pending_payments', `id=eq.${p.id}`, { status: decision });
@@ -1175,10 +1176,12 @@ async function loadDeputyList() {
       totals[d.owner_name] = (totals[d.owner_name] || 0) + (d.amount || 0);
     }
     const pendingTotals = {};
+    const pendingDebtTotals = {};
     for (const p of pendings.filter(p => p.status === 'pending' && p.type === 'mine')) {
-      pendingTotals[p.owner_name] = (pendingTotals[p.owner_name] || 0) + (p.amount || 0);
+      const bucket = p.kind === 'debt' ? pendingDebtTotals : pendingTotals;
+      bucket[p.owner_name] = (bucket[p.owner_name] || 0) + (p.amount || 0);
     }
-    const names = [...new Set([...owners.map(o => o.owner_name), ...Object.keys(totals), ...Object.keys(pendingTotals)])];
+    const names = [...new Set([...owners.map(o => o.owner_name), ...Object.keys(totals), ...Object.keys(pendingTotals), ...Object.keys(pendingDebtTotals)])];
     const esc = s => s.replace(/'/g, "\\'");
     document.getElementById('deputyList').innerHTML = `
       <h3 class="owner-list-title">قەرزەکانم</h3>
@@ -1187,7 +1190,7 @@ async function loadDeputyList() {
         <li>
           <div class="row">
             <span class="name">${n}</span>
-            <span class="amount">${(totals[n] || 0) - (pendingTotals[n] || 0)}</span>
+            <span class="amount">${(totals[n] || 0) - (pendingTotals[n] || 0) + (pendingDebtTotals[n] || 0)}</span>
             <button type="button" class="info-btn" onclick="openInfoModal('mine', '${esc(n)}')">زانیاری</button>
             <button type="button" class="pay-btn" onclick="openPayModal('mine', '${esc(n)}')">وەرگرتن</button>
             <button type="button" class="ok-btn" onclick="openDeputyDebtModal('${esc(n)}')">زیادکردن</button>
