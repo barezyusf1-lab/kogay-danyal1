@@ -1161,9 +1161,11 @@ async function decidePayment(idx, decision) {
         const exists = others.some(o =>
           (src && src.uid && o.uid === src.uid) || o.owner_name === p.owner_name);
         if (!exists) {
+          const nums = others.map(o => parseInt(o.uid)).filter(n => !isNaN(n));
+          const uid = String(Math.max(0, ...nums) + 1);
           await sbPost('owners', {
             type: 'others',
-            uid: src ? src.uid : null,
+            uid: uid,
             owner_name: p.owner_name,
             mobile: src ? src.mobile : null,
             address: src ? src.address : null,
