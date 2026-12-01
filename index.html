@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>کۆگای دانیاڵ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    background: #f4f6f8;
+    display: flex;
+    justify-content: center;
+    padding: 24px 12px;
+  }
+  .container { width: 100%; max-width: 680px; }
+  h1 {
+    text-align: center;
+    font-size: 30px;
+    color: #1f3a5f;
+    margin-bottom: 20px;
+  }
+  h1.form-title {
+    font-size: 34px;
+    margin-bottom: 16px;
+  }
+  .menu {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: 20px;
+  }
+  .menu button {
+    font-size: 24px;
+    font-weight: 700;
+    padding: 22px 16px;
+    border: none;
+    border-radius: 12px;
+    background: #1f3a5f;
+    color: #fff;
+    cursor: pointer;
+  }
+  .menu button:hover { background: #16304f; }
+  button.back {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #6c757d;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    cursor: pointer;
+    z-index: 5;
+  }
+  button.back:hover { background: #545b62; }
+  form {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 40vh;
+  }
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #333;
+  }
+  input, select, textarea {
+    font-size: 16px;
+    padding: 10px 12px;
+    border: 2px solid #d0d7de;
+    border-radius: 8px;
+    font-family: inherit;
+    resize: vertical;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: #1f3a5f;
+  }
+  button {
+    font-size: 17px;
+    font-weight: 700;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    background: #1f3a5f;
+    color: #fff;
+    cursor: pointer;
+  }
+  button:hover { background: #16304f; }
+  [hidden] { display: none !important; }
+
+  .add-btn {
+    position: fixed;
+    bottom: 30px;
+    left: 30px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #28a745;
+    color: #fff;
+    font-size: 32px;
+    line-height: 1;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    z-index: 10;
+  }
+  .add-btn:hover { background: #218838; }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+  }
+  .modal {
+    background: #fff;
+    border-radius: 12px;
+    padding: 32px;
+    width: 90%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    position: relative;
+  }
+  .modal h2 {
+    font-size: 24px;
+    color: #1f3a5f;
+    text-align: center;
+    margin-bottom: 18px;
+  }
+  .modal .close {
+    position: absolute;
+    top: 10px;
+    left: 14px;
+    background: none;
+    color: #999;
+    font-size: 22px;
+    padding: 4px 8px;
+  }
+  .modal .close:hover { color: #333; background: none; }
+  .modal form {
+    box-shadow: none;
+    padding: 0;
+    min-height: auto;
+    gap: 16px;
+  }
+  .modal form input,
+  .modal form textarea {
+    font-size: 15px;
+    padding: 9px 12px;
+  }
+  .modal button[type="submit"] {
+    font-size: 16px;
+    padding: 11px;
+  }
+  .img-pick {
+    display: flex;
+    gap: 8px;
+  }
+  .img-opt {
+    flex: 1;
+    text-align: center;
+    border: 2px dashed #d0d7de;
+    border-radius: 8px;
+    padding: 10px 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f3a5f;
+    background: #f8fafc;
+  }
+  .img-opt:hover { border-color: #1f3a5f; background: #eef2f7; }
+  .img-name {
+    font-size: 12px;
+    color: #28a745;
+    word-break: break-all;
+  }
+
+  .debt-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .debt-list li {
+    background: #fff;
+    border-radius: 8px;
+    padding: 12px 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .debt-list .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .debt-list .name { font-size: 16px; font-weight: 700; }
+  .debt-list .amount { font-size: 16px; color: #1f3a5f; font-weight: 700; white-space: nowrap; }
+  .debt-list .meta { color: #777; font-size: 13px; margin-top: 5px; }
+  .debt-list .receipt-img {
+    margin-top: 8px;
+    max-width: 100%;
+    max-height: 160px;
+    border-radius: 6px;
+  }
+  .total {
+    margin-top: 18px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1f3a5f;
+    text-align: center;
+  }
+
+  .owner-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .owner-tab {
+    flex: 1;
+    font-size: 17px;
+    padding: 11px;
+    background: #e9edf3;
+    color: #1f3a5f;
+    border: 2px solid #d0d7de;
+  }
+  .owner-tab.active {
+    background: #1f3a5f;
+    color: #fff;
+    border-color: #1f3a5f;
+  }
+  .owner-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .owner-panel label {
+    font-size: 14px;
+  }
+  .owner-panel input {
+    font-size: 15px;
+    padding: 9px 11px;
+  }
+  .owner-submit {
+    font-size: 16px;
+    padding: 11px;
+    margin-top: 4px;
+  }
+  .owner-list-title {
+    font-size: 16px;
+    color: #1f3a5f;
+    margin-top: 14px;
+    border-top: 1px solid #e0e0e0;
+    padding-top: 14px;
+  }
+  .search-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .search-row input {
+    flex: 1;
+    font-size: 15px;
+    padding: 9px 12px;
+  }
+  .search-btn {
+    font-size: 15px;
+    padding: 9px 18px;
+    background: #28a745;
+    white-space: nowrap;
+  }
+  .search-btn:hover { background: #218838; }
+  .owner-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .owner-table th, .owner-table td {
+    border: 1px solid #d0d7de;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .owner-table th {
+    background: #f0f3f8;
+    color: #1f3a5f;
+  }
+  @media (max-width: 600px) {
+    .owner-tab { font-size: 17px; padding: 11px 8px; }
+    .owner-table { font-size: 13px; }
+    .owner-table th, .owner-table td { padding: 6px 4px; }
+  }
+
+  .pay-btn {
+    font-size: 13px;
+    padding: 5px 14px;
+    background: #ffc107;
+    color: #333;
+    white-space: nowrap;
+  }
+  .pay-btn:hover { background: #e0a800; }
+  .info-btn {
+    font-size: 13px;
+    padding: 5px 14px;
+    background: #6c757d;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .info-btn:hover { background: #545b62; }
+  .info-owner {
+    background: #f0f3f8;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 15px;
+    line-height: 1.9;
+  }
+  .info-owner b { color: #1f3a5f; }
+  .info-record {
+    border: 1px solid #d0d7de;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+  .info-record .amt { font-weight: 700; color: #1f3a5f; }
+  .info-record .neg { color: #28a745; }
+  .info-record img { max-width: 100%; max-height: 150px; border-radius: 6px; margin-top: 6px; cursor: zoom-in; }
+  #imgModal {
+    z-index: 30;
+    cursor: zoom-out;
+  }
+  .img-modal-img {
+    max-width: 95%;
+    max-height: 85vh;
+    border-radius: 8px;
+  }
+
+  @media (max-width: 600px) {
+    body { padding: 16px 8px; }
+    h1 { font-size: 24px; margin-bottom: 14px; }
+    h1.form-title { font-size: 26px; }
+    .menu button { font-size: 20px; padding: 18px 14px; }
+    form { padding: 18px 12px; gap: 14px; }
+    label { font-size: 14px; }
+    input, select, textarea { font-size: 16px; }
+    button { font-size: 15px; }
+    .modal { padding: 18px 12px; width: 95%; }
+    .modal h2 { font-size: 20px; }
+    .add-btn { width: 54px; height: 54px; font-size: 28px; bottom: 16px; left: 16px; }
+    button.back { top: 10px; right: 10px; font-size: 14px; padding: 7px 12px; }
+    .debt-list .name, .debt-list .amount { font-size: 15px; }
+    .total { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>کۆگای دانیاڵ</h1>
+
+    <div class="menu" id="menu">
+      <button type="button" onclick="show('debt-others')">قەرزی کێم لەسەرە</button>
+      <button type="button" onclick="show('debt-mine')">قەرزەکانم</button>
+    </div>
+
+    <form id="debt-others" hidden onsubmit="return false">
+      <h1 class="form-title">قەرزی کێم لەسەرە</h1>
+      <div class="search-row">
+        <input type="text" id="debtSearch-others" placeholder="گەڕان بە ناو..." onkeydown="if(event.key==='Enter')filterDebts('others')">
+        <button type="button" class="search-btn" onclick="filterDebts('others')">گەڕان</button>
+      </div>
+      <ul class="debt-list" id="list-others"></ul>
+      <div class="total" id="total-others"></div>
+    </form>
+
+    <form id="debt-mine" hidden onsubmit="return false">
+      <h1 class="form-title">قەرزەکانم</h1>
+      <div class="search-row">
+        <input type="text" id="debtSearch-mine" placeholder="گەڕان بە ناو..." onkeydown="if(event.key==='Enter')filterDebts('mine')">
+        <button type="button" class="search-btn" onclick="filterDebts('mine')">گەڕان</button>
+      </div>
+      <ul class="debt-list" id="list-mine"></ul>
+      <div class="total" id="total-mine"></div>
+    </form>
+
+    <button class="add-btn" type="button" id="addBtn" onclick="openModal()" title="زیادکردنی قەرز" hidden>+</button>
+
+    <!-- دوگمەی + لەسەر لاپەڕە سەرەکی -->
+    <button class="add-btn" type="button" id="addOwnerBtn" onclick="openOwnerModal()" title="زیادکردنی ناوی قەرز">+</button>
+
+    <div class="modal-overlay" id="modal" hidden>
+      <div class="modal">
+        <button class="close" type="button" onclick="closeModal()">&times;</button>
+        <h2>زیادکردنی قەرز</h2>
+        <form id="debtForm">
+          <input type="hidden" name="type" id="debtType">
+          <label>
+            ناوی خاوەن قەرز
+            <select name="owner_name" id="ownerSelect"><option value="">— هەڵبژێرە —</option></select>
+          </label>
+          <label>
+            بڕی قەرز
+            <input type="number" name="amount" min="0" placeholder="0">
+          </label>
+          <label>
+            ژمارەی پسولە
+            <input type="text" name="receipt_no" placeholder="ئارەزوومەندانە">
+          </label>
+          <label>
+            وێنەی پسولە
+            <div class="img-pick">
+              <label class="img-opt">
+                هەڵبژاردن لە فایل
+                <input type="file" name="receipt_img" accept="image/*" hidden>
+              </label>
+              <label class="img-opt">
+                وێنەگرتن
+                <input type="file" name="receipt_img_cam" accept="image/*" capture="environment" hidden>
+              </label>
+            </div>
+            <span class="img-name" id="receiptImgName"></span>
+          </label>
+          <label>
+            بەروار
+            <input type="date" name="debt_date">
+          </label>
+          <label>
+            تێبینی
+            <textarea name="notes" rows="3" placeholder="تێبینی..."></textarea>
+          </label>
+          <button type="submit">تۆمارکردن</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- پۆپ ئەپی وێنە -->
+    <div class="modal-overlay" id="imgModal" hidden onclick="closeImgModal()">
+      <img class="img-modal-img" id="imgModalImg" src="" alt="وێنە">
+    </div>
+
+    <!-- پۆپ ئەپی زانیاری -->
+    <div class="modal-overlay" id="infoModal" hidden>
+      <div class="modal">
+        <button class="close" type="button" onclick="closeInfoModal()">&times;</button>
+        <h2>زانیاری</h2>
+        <div class="info-owner" id="infoOwner"></div>
+        <div id="infoRecords"></div>
+      </div>
+    </div>
+
+    <!-- پۆپ ئەپی پارەدان -->
+    <div class="modal-overlay" id="payModal" hidden>
+      <div class="modal">
+        <button class="close" type="button" onclick="closePayModal()">&times;</button>
+        <h2>پارەدان</h2>
+        <form id="payForm">
+          <input type="hidden" id="payType">
+          <input type="hidden" id="payOwner">
+          <label>
+            ناوی خاوەن قەرز
+            <input type="text" id="payOwnerName" disabled>
+          </label>
+          <label>
+            بڕی پارە
+            <input type="number" id="payAmount" min="0" placeholder="0">
+          </label>
+          <label>
+            بەروار
+            <input type="date" id="payDate">
+          </label>
+          <label>
+            تێبینی
+            <textarea id="payNotes" rows="3" placeholder="تێبینی..."></textarea>
+          </label>
+          <button type="submit">تۆمارکردن</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- پۆپ ئەپی زیادکردنی ناوی قەرز -->
+    <div class="modal-overlay" id="ownerModal" hidden>
+      <div class="modal">
+        <button class="close" type="button" onclick="closeOwnerModal()">&times;</button>
+        <h2>زیادکردنی ناوی قەرز</h2>
+        <div class="owner-tabs">
+          <button type="button" id="tab-mine" class="owner-tab active" onclick="switchOwnerTab('mine')">قەرزی خۆم</button>
+          <button type="button" id="tab-others" class="owner-tab" onclick="switchOwnerTab('others')">قەرزی خەڵک</button>
+        </div>
+        <div id="ownerPanel-mine" class="owner-panel">
+          <label>ئایدی<input type="text" id="mine_uid" placeholder="ئایدی"></label>
+          <label>ناوی خاوەن قەرز<input type="text" id="mine_name" placeholder="ناو"></label>
+          <label>ژمارە موبایل<input type="text" id="mine_mobile" placeholder="07xx xxxxxx"></label>
+          <label>ناونیشان<input type="text" id="mine_address" placeholder="ناونیشان"></label>
+          <button type="button" class="owner-submit" onclick="addOwner('mine')">تۆمارکردن</button>
+          <h3 class="owner-list-title">لیستی قەرزی خۆم</h3>
+          <div class="search-row">
+            <input type="text" id="search-mine" placeholder="گەڕان..." onkeydown="if(event.key==='Enter')filterOwners('mine')">
+            <button type="button" class="search-btn" onclick="filterOwners('mine')">گەڕان</button>
+          </div>
+          <table class="owner-table" id="table-mine"></table>
+        </div>
+        <div id="ownerPanel-others" class="owner-panel" hidden>
+          <label>ئایدی<input type="text" id="others_uid" placeholder="ئایدی"></label>
+          <label>ناوی خاوەن قەرز<input type="text" id="others_name" placeholder="ناو"></label>
+          <label>ژمارە موبایل<input type="text" id="others_mobile" placeholder="07xx xxxxxx"></label>
+          <label>ناونیشان<input type="text" id="others_address" placeholder="ناونیشان"></label>
+          <button type="button" class="owner-submit" onclick="addOwner('others')">تۆمارکردن</button>
+          <h3 class="owner-list-title">لیستی قەرزی خەڵک</h3>
+          <div class="search-row">
+            <input type="text" id="search-others" placeholder="گەڕان..." onkeydown="if(event.key==='Enter')filterOwners('others')">
+            <button type="button" class="search-btn" onclick="filterOwners('others')">گەڕان</button>
+          </div>
+          <table class="owner-table" id="table-others"></table>
+        </div>
+      </div>
+    </div>
+
+    <button class="back" type="button" id="backBtn" hidden onclick="show('menu')">← گەڕانەوە</button>
+  </div>
+
+<script>
+const SUPABASE_URL = 'https://idsdamsmpzacuwthyaod.supabase.co/rest/v1';
+const SUPABASE_KEY = 'sb_publishable_y6e0-IBCNPr3pP0E9VeGqA_9bjp0peI';
+
+async function sbGet(table, type) {
+  const res = await fetch(`${SUPABASE_URL}/${table}?type=eq.${type}&select=*`, {
+    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+  });
+  if (!res.ok) throw new Error('گەڕان سەرکەوتوو نەبوو: ' + res.status);
+  return res.json();
+}
+
+async function sbPost(table, data) {
+  const res = await fetch(`${SUPABASE_URL}/${table}`, {
+    method: 'POST',
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': 'Bearer ' + SUPABASE_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=minimal'
+    },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || ('هەڵە: ' + res.status));
+  }
+}
+
+let currentView = 'menu';
+
+function show(view) {
+  currentView = view;
+  document.getElementById('menu').hidden = view !== 'menu';
+  document.getElementById('debt-others').hidden = view !== 'debt-others';
+  document.getElementById('debt-mine').hidden = view !== 'debt-mine';
+  document.getElementById('backBtn').hidden = view === 'menu';
+  document.getElementById('addBtn').hidden = view === 'menu';
+  document.getElementById('addOwnerBtn').hidden = view !== 'menu';
+  closeModal();
+  closeOwnerModal();
+  if (view === 'debt-others') loadDebts('others');
+  if (view === 'debt-mine') loadDebts('mine');
+}
+
+function openModal() {
+  document.getElementById('debtType').value =
+    currentView === 'debt-others' ? 'others' : 'mine';
+  const ownerType = currentView === 'debt-others' ? 'mine' : 'others';
+  loadOwnerOptions(ownerType);
+  document.getElementById('modal').hidden = false;
+}
+
+function openPayModal(type, ownerName) {
+  document.getElementById('payType').value = type;
+  document.getElementById('payOwner').value = ownerName;
+  document.getElementById('payOwnerName').value = ownerName;
+  document.getElementById('payModal').hidden = false;
+}
+
+function closePayModal() {
+  document.getElementById('payModal').hidden = true;
+}
+
+async function openInfoModal(type, ownerName) {
+  document.getElementById('infoOwner').innerHTML = '<b>بارکردن...</b>';
+  document.getElementById('infoRecords').innerHTML = '';
+  document.getElementById('infoModal').hidden = false;
+
+  const ownerType = type === 'others' ? 'mine' : 'others';
+  const owners = await sbGet('owners', ownerType);
+  const owner = owners.find(o => o.owner_name === ownerName);
+  const ownerDebts = (debtsCache[type] || []).filter(d => d.owner_name === ownerName);
+  const totalDebt = ownerDebts.filter(d => d.amount > 0).reduce((s, d) => s + d.amount, 0);
+  const totalPaid = ownerDebts.filter(d => d.amount < 0).reduce((s, d) => s - d.amount, 0);
+  const remaining = totalDebt - totalPaid;
+  document.getElementById('infoOwner').innerHTML = (owner ? `
+    <b>ئایدی:</b> ${owner.uid || '—'}<br>
+    <b>ناو:</b> ${owner.owner_name}<br>
+    <b>مۆبایل:</b> ${owner.mobile || '—'}<br>
+    <b>ناونیشان:</b> ${owner.address || '—'}<br>
+  ` : `<b>ناو:</b> ${ownerName}<br>`) + `
+    <b>کۆی قەرز:</b> ${totalDebt}<br>
+    <b>کۆی پارەی دراو:</b> ${totalPaid}<br>
+    <b>کۆی پارەی ماوە:</b> ${remaining}
+  `;
+
+  const debts = ownerDebts;
+  document.getElementById('infoRecords').innerHTML = debts.map(d => `
+    <div class="info-record">
+      <span class="amt ${d.amount < 0 ? 'neg' : ''}">${d.amount}</span>
+      ${d.debt_date ? ' · ' + d.debt_date : ''}
+      ${d.receipt_no ? ' · پسولە: ' + d.receipt_no : ''}
+      ${d.notes ? '<br>' + d.notes : ''}
+      ${d.receipt_img ? `<br><img src="${d.receipt_img}" alt="پسولە" onclick="openImgModal(this.src)">` : ''}
+    </div>`).join('') || '<i>هیچ تۆمارێک نییە</i>';
+}
+
+function closeInfoModal() {
+  document.getElementById('infoModal').hidden = true;
+}
+
+function openImgModal(src) {
+  document.getElementById('imgModalImg').src = src;
+  document.getElementById('imgModal').hidden = false;
+}
+
+function closeImgModal() {
+  document.getElementById('imgModal').hidden = true;
+}
+
+async function loadOwnerOptions(ownerType) {
+  const owners = await sbGet('owners', ownerType);
+  const sel = document.getElementById('ownerSelect');
+  sel.innerHTML = '<option value="">— هەڵبژێرە —</option>' +
+    owners.map(o => `<option value="${o.owner_name}">${o.owner_name}</option>`).join('');
+}
+
+function closeModal() {
+  document.getElementById('modal').hidden = true;
+}
+
+function switchOwnerTab(type) {
+  document.getElementById('ownerPanel-mine').hidden = type !== 'mine';
+  document.getElementById('ownerPanel-others').hidden = type !== 'others';
+  document.getElementById('tab-mine').classList.toggle('active', type === 'mine');
+  document.getElementById('tab-others').classList.toggle('active', type === 'others');
+}
+
+const ownersCache = {};
+
+function renderOwners(type, filter) {
+  const owners = (ownersCache[type] || []).filter(o => {
+    if (!filter) return true;
+    const q = filter.toLowerCase();
+    return (o.uid || '').toLowerCase().includes(q)
+        || o.owner_name.toLowerCase().includes(q)
+        || (o.mobile || '').includes(q)
+        || (o.address || '').toLowerCase().includes(q);
+  });
+  const table = document.getElementById('table-' + type);
+  table.innerHTML = `
+    <tr><th>ئایدی</th><th>ناوی خاوەن قەرز</th><th>ژمارە موبایل</th><th>ناونیشان</th></tr>` +
+    owners.map(o => `
+      <tr>
+        <td>${o.uid || ''}</td>
+        <td>${o.owner_name}</td>
+        <td>${o.mobile || ''}</td>
+        <td>${o.address || ''}</td>
+      </tr>`).join('');
+}
+
+async function loadOwners(type) {
+  ownersCache[type] = await sbGet('owners', type);
+  renderOwners(type, document.getElementById('search-' + type).value.trim());
+}
+
+function filterOwners(type) {
+  renderOwners(type, document.getElementById('search-' + type).value.trim());
+}
+
+function openOwnerModal() {
+  document.getElementById('ownerModal').hidden = false;
+  switchOwnerTab('mine');
+  loadOwners('mine');
+  loadOwners('others');
+}
+
+function closeOwnerModal() {
+  document.getElementById('ownerModal').hidden = true;
+}
+
+async function addOwner(type) {
+  const prefix = type === 'mine' ? 'mine' : 'others';
+  const owner_name = document.getElementById(prefix + '_name').value.trim();
+  if (!owner_name) { alert('ناوی خاوەن قەرز پێویستە'); return; }
+  const uid = document.getElementById(prefix + '_uid').value.trim();
+  if (uid) {
+    const existing = await sbGet('owners', type);
+    if (existing.some(o => o.uid === uid)) {
+      alert('ئایدی پێشتر بەکارهاتووە');
+      return;
+    }
+  }
+  try {
+    await sbPost('owners', {
+      type: type,
+      uid: uid || null,
+      owner_name: owner_name,
+      mobile: document.getElementById(prefix + '_mobile').value.trim() || null,
+      address: document.getElementById(prefix + '_address').value.trim() || null,
+    });
+  } catch (err) {
+    alert('هەڵە: ' + err.message);
+    return;
+  }
+  document.getElementById(prefix + '_uid').value = '';
+  document.getElementById(prefix + '_name').value = '';
+  document.getElementById(prefix + '_mobile').value = '';
+  document.getElementById(prefix + '_address').value = '';
+  loadOwners(type);
+}
+
+// وێنەی پسولە: هەڵبژاردن لە فایل یان وێنەگرتن
+function bindReceiptImg() {
+  const inputs = document.querySelectorAll('#debtForm input[type="file"]');
+  const nameEl = document.getElementById('receiptImgName');
+  inputs.forEach(inp => inp.addEventListener('change', () => {
+    if (!inp.files[0]) return;
+    inputs.forEach(o => { if (o !== inp) o.value = ''; });
+    nameEl.textContent = '✓ ' + inp.files[0].name;
+  }));
+}
+bindReceiptImg();
+
+const debtsCache = {};
+
+async function loadDebts(type) {
+  debtsCache[type] = await sbGet('debts', type);
+  renderDebts(type);
+}
+
+function filterDebts(type) {
+  renderDebts(type);
+}
+
+function renderDebts(type) {
+  const filter = (document.getElementById('debtSearch-' + type)?.value || '').trim().toLowerCase();
+  const debts = (debtsCache[type] || []).filter(d =>
+    !filter || d.owner_name.toLowerCase().includes(filter));
+  const grouped = {};
+  for (const d of debts) {
+    const key = d.owner_name;
+    if (!grouped[key]) grouped[key] = { owner_name: key, amount: 0, count: 0, items: [] };
+    grouped[key].amount += d.amount || 0;
+    grouped[key].count++;
+    grouped[key].items.push(d);
+  }
+  const rows = Object.values(grouped);
+  const ul = document.getElementById('list-' + type);
+  const total = rows.reduce((s, r) => s + r.amount, 0);
+  ul.innerHTML = rows.map(r => `
+    <li>
+      <div class="row">
+        <span class="name">${r.owner_name}</span>
+        <span class="amount">${r.amount}</span>
+        <button type="button" class="info-btn" onclick="openInfoModal('${type}', '${r.owner_name.replace(/'/g, "\\'")}')">زانیاری</button>
+        <button type="button" class="pay-btn" onclick="openPayModal('${type}', '${r.owner_name.replace(/'/g, "\\'")}')">پارەدان</button>
+      </div>
+    </li>`).join('');
+  document.getElementById('total-' + type).textContent =
+    rows.length ? 'کۆی گشتی: ' + total : '';
+}
+
+document.getElementById('debtForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+  const fd = new FormData(e.target);
+  if (!fd.get('owner_name')) { alert('ناوی خاوەن قەرز هەڵبژێرە'); return; }
+  let receiptImg = null;
+  const file = [fd.get('receipt_img'), fd.get('receipt_img_cam')]
+    .find(f => f && f.size > 0);
+  if (file) {
+    receiptImg = await new Promise(resolve => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.readAsDataURL(file);
+    });
+  }
+  await sbPost('debts', {
+    type: fd.get('type'),
+    owner_name: fd.get('owner_name'),
+    amount: parseInt(fd.get('amount')) || 0,
+    receipt_no: fd.get('receipt_no') || null,
+    receipt_img: receiptImg,
+    debt_date: fd.get('debt_date') || null,
+    notes: fd.get('notes') || null,
+  });
+  e.target.reset();
+  document.getElementById('receiptImgName').textContent = '';
+  closeModal();
+  if (currentView === 'debt-others') loadDebts('others');
+  if (currentView === 'debt-mine') loadDebts('mine');
+  } catch (err) {
+    alert('هەڵە: ' + String(err) + '\n' + (err && err.stack ? err.stack : ''));
+    console.error(err);
+  }
+});
+
+document.getElementById('payForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const amount = parseInt(document.getElementById('payAmount').value);
+    if (!amount || amount <= 0) { alert('بڕی پارە بنووسە'); return; }
+    const notes = document.getElementById('payNotes').value.trim();
+    await sbPost('debts', {
+      type: document.getElementById('payType').value,
+      owner_name: document.getElementById('payOwner').value,
+      amount: -amount,
+      receipt_no: null,
+      receipt_img: null,
+      debt_date: document.getElementById('payDate').value || null,
+      notes: 'پارەدان' + (notes ? ' — ' + notes : ''),
+    });
+    document.getElementById('payForm').reset();
+    closePayModal();
+    loadDebts(document.getElementById('payType').value);
+  } catch (err) {
+    alert('هەڵە: ' + err.message);
+  }
+});
+</script>
+</body>
+</html>
