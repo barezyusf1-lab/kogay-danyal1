@@ -1060,30 +1060,30 @@ async function loadDeputyList() {
   try {
     const [owners, debts, pendings] = await Promise.all([
       sbGet('owners', 'others'),
-      sbGet('debts'),
+      sbGet('debts', 'mine'),
       sbGet('pending_payments')
     ]);
-    debtsCache['others'] = debts;
+    debtsCache['mine'] = debts;
     const totals = {};
     for (const d of debts) {
       totals[d.owner_name] = (totals[d.owner_name] || 0) + (d.amount || 0);
     }
     const pendingTotals = {};
-    for (const p of pendings.filter(p => p.status === 'pending')) {
+    for (const p of pendings.filter(p => p.status === 'pending' && p.type === 'mine')) {
       pendingTotals[p.owner_name] = (pendingTotals[p.owner_name] || 0) + (p.amount || 0);
     }
     const names = [...new Set([...owners.map(o => o.owner_name), ...Object.keys(totals), ...Object.keys(pendingTotals)])];
     const esc = s => s.replace(/'/g, "\\'");
     document.getElementById('deputyList').innerHTML = `
-      <h3 class="owner-list-title">قەرزی خەڵک</h3>
+      <h3 class="owner-list-title">قەرزەکانم</h3>
       <ul class="debt-list">` +
       (names.length ? names.map(n => `
         <li>
           <div class="row">
             <span class="name">${n}</span>
             <span class="amount">${(totals[n] || 0) - (pendingTotals[n] || 0)}</span>
-            <button type="button" class="info-btn" onclick="openInfoModal('others', '${esc(n)}')">زانیاری</button>
-            <button type="button" class="pay-btn" onclick="openPayModal('others', '${esc(n)}')">وەرگرتن</button>
+            <button type="button" class="info-btn" onclick="openInfoModal('mine', '${esc(n)}')">زانیاری</button>
+            <button type="button" class="pay-btn" onclick="openPayModal('mine', '${esc(n)}')">وەرگرتن</button>
           </div>
         </li>`).join('') : '<li><i>هیچ ناوێک نییە</i></li>') +
       `</ul>`;
