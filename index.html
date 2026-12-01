@@ -371,6 +371,7 @@
     font-size: 14px;
   }
   .info-record .amt { font-weight: 700; color: #1f3a5f; }
+  .info-record .by { float: left; color: #6c757d; font-size: 12px; }
   .info-record .neg { color: #28a745; }
   .info-record img { max-width: 100%; max-height: 150px; border-radius: 6px; margin-top: 6px; cursor: zoom-in; }
   #imgModal {
@@ -792,6 +793,7 @@ async function openInfoModal(type, ownerName) {
       ${d.debt_date ? ' · ' + d.debt_date : ''}
       ${d.receipt_no ? ' · پسولە: ' + d.receipt_no : ''}
       ${d.notes ? '<br>' + d.notes : ''}
+      ${d.created_by ? `<span class="by">لەلایەن: ${d.created_by}</span>` : ''}
       ${d.receipt_img ? `<br><img src="${d.receipt_img}" alt="پسولە" onclick="openImgModal(this.src)">` : ''}
     </div>`).join('') || '<i>هیچ تۆمارێک نییە</i>';
 }
@@ -1015,6 +1017,7 @@ document.getElementById('debtForm').addEventListener('submit', async (e) => {
     receipt_img: receiptImg,
     debt_date: fd.get('debt_date') || null,
     notes: fd.get('notes') || null,
+    created_by: currentUser ? currentUser.username : null,
   });
   e.target.reset();
   document.getElementById('receiptImgName').textContent = '';
@@ -1041,6 +1044,7 @@ document.getElementById('payForm').addEventListener('submit', async (e) => {
       receipt_img: null,
       debt_date: document.getElementById('payDate').value || null,
       notes: 'پارەدان' + (notes ? ' — ' + notes : ''),
+      created_by: currentUser ? currentUser.username : null,
     };
     if (currentUser && currentUser.role !== 'owner') {
       await sbPost('pending_payments', {
@@ -1050,6 +1054,7 @@ document.getElementById('payForm').addEventListener('submit', async (e) => {
         debt_date: payData.debt_date,
         notes: payData.notes,
         kind: 'payment',
+        created_by: currentUser.username,
       });
       alert('پارەکە نێردرا — چاوەڕوانی پەسەندکردنی خاوەنە');
     } else {
@@ -1141,6 +1146,7 @@ document.getElementById('deputyDebtForm').addEventListener('submit', async (e) =
       debt_date: document.getElementById('dd_date').value || null,
       notes: document.getElementById('dd_notes').value.trim() || null,
       kind: 'debt',
+      created_by: currentUser ? currentUser.username : null,
     });
     alert('قەرزەکە نێردرا — چاوەڕوانی پەسەندکردنی خاوەنە');
     closeDeputyDebtModal();
@@ -1167,7 +1173,7 @@ async function loadPendingPayments() {
           <span class="name">${p.owner_name}</span>
           <span class="amount">${p.amount}</span>
         </div>
-        <div class="meta">${p.kind === 'debt' ? 'قەرزی نوێ · ' : ''}${p.debt_date || ''}${p.notes ? ' · ' + p.notes : ''}</div>
+        <div class="meta">${p.kind === 'debt' ? 'قەرزی نوێ · ' : ''}${p.debt_date || ''}${p.notes ? ' · ' + p.notes : ''}${p.created_by ? ' · لەلایەن: ' + p.created_by : ''}</div>
         <div class="row-btns" style="margin-top:8px;justify-content:flex-end;">
           <button type="button" class="ok-btn" onclick="decidePayment(${i}, 'approved')">پەسەندکردن</button>
           <button type="button" class="del-btn" onclick="decidePayment(${i}, 'rejected')">ڕەتکردنەوە</button>
@@ -1193,6 +1199,7 @@ async function decidePayment(idx, decision) {
         receipt_img: p.receipt_img || null,
         debt_date: p.debt_date,
         notes: (isDebt ? 'قەرز (پەسەندکراو)' : 'پارەدان (پەسەندکراو)') + (p.notes ? ' — ' + p.notes : ''),
+        created_by: p.created_by || null,
       });
       if (isDebt) {
         const allOwners = await sbGet('owners');
