@@ -13,6 +13,7 @@
     justify-content: center;
     padding: 24px 12px;
   }
+  body.login-mode { background: #c0392b; }
   .container { width: 100%; max-width: 680px; }
   h1 {
     text-align: center;
@@ -729,6 +730,7 @@ async function sbDelete(table, query) {
 
 let currentView = 'menu';
 let currentUser = null;
+document.body.classList.add('login-mode');
 
 function show(view) {
   currentView = view;
@@ -1083,6 +1085,7 @@ document.getElementById('loginView').addEventListener('submit', async (e) => {
       return;
     }
     document.getElementById('loginView').hidden = true;
+    document.body.classList.remove('login-mode');
     currentUser = u;
     document.getElementById('deputyAddBtn').hidden = u.role === 'owner';
     if (u.role === 'owner') {
