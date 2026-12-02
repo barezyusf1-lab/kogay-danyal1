@@ -1009,7 +1009,7 @@ function renderDebts(type) {
         <span class="name">${r.owner_name}</span>
         <span class="amount">${r.amount}</span>
         <button type="button" class="info-btn" onclick="openInfoModal('${type}', '${r.owner_name.replace(/'/g, "\\'")}')">زانیاری</button>
-        ${type === 'mine' ? `<button type="button" class="ok-btn" onclick="openModalForOwner('${type}', '${r.owner_name.replace(/'/g, "\\'")}')">زیادکردن</button>` : ''}
+        <button type="button" class="ok-btn" onclick="openModalForOwner('${type}', '${r.owner_name.replace(/'/g, "\\'")}')">زیادکردن</button>
         <button type="button" class="pay-btn" onclick="openPayModal('${type}', '${r.owner_name.replace(/'/g, "\\'")}')">پارەدان</button>
       </div>
     </li>`).join('');
