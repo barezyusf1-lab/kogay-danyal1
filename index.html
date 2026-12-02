@@ -14,15 +14,9 @@
     padding: 24px 12px;
   }
   body.login-mode { background: #d6c3a5; }
-  body.login-mode::after {
-    content: '';
-    position: fixed;
-    left: 0; right: 0; bottom: 0;
-    height: 32vh;
-    background: url('bk.jpeg') center / cover no-repeat;
-    z-index: 0;
-  }
-  body.login-mode .container { position: relative; z-index: 1; }
+  #loginImg { display: none; margin-top: 18px; }
+  body.login-mode #loginImg { display: block; }
+  #loginImg img { width: 100%; border-radius: 12px; display: block; }
   #loginView { background: #111; color: #fff; }
   #loginView h1.form-title { color: #fff; }
   #loginView label { color: #fff; }
@@ -431,6 +425,8 @@
       </label>
       <button type="submit">چوونەژوورەوە</button>
     </form>
+
+    <div id="loginImg"><img src="bk.jpeg" alt=""></div>
 
     <div class="menu" id="menu" hidden>
       <button type="button" onclick="show('debt-others')">قەرزی کێم لەسەرە</button>
