@@ -366,6 +366,19 @@
     white-space: nowrap;
   }
   .info-btn:hover { background: #545b62; }
+  .wa-btn {
+    margin-top: 14px;
+    width: 100%;
+    background: #25d366;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .wa-btn:hover { background: #1eb856; }
   .info-owner {
     background: #f0f3f8;
     border-radius: 8px;
@@ -542,6 +555,7 @@
         <h2>زانیاری</h2>
         <div class="info-owner" id="infoOwner"></div>
         <div id="infoRecords"></div>
+        <button type="button" class="wa-btn" id="waBtn" hidden onclick="sendWhatsApp()">ناردن بە وەتس ئاپ</button>
       </div>
     </div>
 
@@ -800,11 +814,13 @@ function closePayModal() {
 async function openInfoModal(type, ownerName) {
   document.getElementById('infoOwner').innerHTML = '<b>بارکردن...</b>';
   document.getElementById('infoRecords').innerHTML = '';
+  document.getElementById('waBtn').hidden = true;
   document.getElementById('infoModal').hidden = false;
 
   const ownerType = type === 'others' ? 'mine' : 'others';
   const owners = await sbGet('owners', ownerType);
   const owner = owners.find(o => o.owner_name === ownerName);
+  infoMobile = owner ? (owner.mobile || '') : '';
   const ownerDebts = (debtsCache[type] || []).filter(d => d.owner_name === ownerName);
   const totalDebt = ownerDebts.filter(d => d.amount > 0).reduce((s, d) => s + d.amount, 0);
   const totalPaid = ownerDebts.filter(d => d.amount < 0).reduce((s, d) => s - d.amount, 0);
@@ -819,6 +835,7 @@ async function openInfoModal(type, ownerName) {
     <b>کۆی پارەی دراو:</b> ${totalPaid}<br>
     <b>کۆی پارەی ماوە:</b> ${remaining}
   `;
+  if (type === 'mine' && infoMobile) document.getElementById('waBtn').hidden = false;
 
   const debts = ownerDebts;
   document.getElementById('infoRecords').innerHTML = debts.map(d => `
@@ -830,6 +847,16 @@ async function openInfoModal(type, ownerName) {
       ${d.created_by ? `<span class="by">لەلایەن: ${d.created_by}</span>` : ''}
       ${d.receipt_img ? `<br><img src="${d.receipt_img}" alt="پسولە" onclick="openImgModal(this.src)">` : ''}
     </div>`).join('') || '<i>هیچ تۆمارێک نییە</i>';
+}
+
+let infoMobile = '';
+
+function sendWhatsApp() {
+  let num = (infoMobile || '').replace(/\D/g, '');
+  if (num.startsWith('00')) num = num.slice(2);
+  if (num.startsWith('0')) num = '964' + num.slice(1);
+  else if (!num.startsWith('964')) num = '964' + num;
+  window.open('https://wa.me/' + num, '_blank');
 }
 
 function closeInfoModal() {
