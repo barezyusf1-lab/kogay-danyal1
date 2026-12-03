@@ -481,6 +481,8 @@
       <button type="submit">چوونەژوورەوە</button>
     </form>
 
+    <button type="button" class="menu button" style="width:100%;margin-bottom:14px;" onclick="openActivityModal()">چالاکییەکان</button>
+
     <div id="loginImg"><img src="ac.jpeg" alt=""></div>
 
     <div class="menu" id="menu" hidden>
@@ -740,6 +742,17 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- پۆپ ئەپی چالاکییەکان -->
+    <div class="modal-overlay" id="activityModal" hidden>
+      <div class="modal">
+        <button class="close" type="button" onclick="closeActivityModal()">&times;</button>
+        <h2>چالاکییەکان</h2>
+        <label>بەروار<input type="date" id="activityDate"></label>
+        <button type="button" class="search-btn" style="width:100%;margin-bottom:14px;" onclick="loadActivity()">نیشاندان</button>
+        <div id="activityResult"></div>
       </div>
     </div>
 
@@ -1020,6 +1033,40 @@ function nextFreeUid(owners) {
   let n = 1;
   while (used.has(n)) n++;
   return String(n);
+}
+
+function openActivityModal() {
+  document.getElementById('activityDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('activityResult').innerHTML = '';
+  document.getElementById('activityModal').hidden = false;
+}
+
+function closeActivityModal() {
+  document.getElementById('activityModal').hidden = true;
+}
+
+async function loadActivity() {
+  const date = document.getElementById('activityDate').value;
+  const box = document.getElementById('activityResult');
+  if (!date) { box.innerHTML = '<i>بەروار هەڵبژێرە</i>'; return; }
+  box.innerHTML = '<i>بارکردن...</i>';
+  try {
+    const [others, mine] = await Promise.all([sbGet('debts', 'others'), sbGet('debts', 'mine')]);
+    const onDate = d => d.created_at && d.created_at.slice(0, 10) === date;
+    const render = (title, list) => `
+      <h3 class="owner-list-title">${title}</h3>
+      <ul class="debt-list">` + (list.length ? list.map(d => `
+        <li>
+          <div class="row">
+            <span class="name">${d.owner_name}</span>
+            <span class="amount">${d.amount}</span>
+          </div>
+          <div class="meta">${d.debt_date || ''}${d.notes ? ' · ' + d.notes : ''}${d.created_by ? ' · لەلایەن: ' + d.created_by : ''}</div>
+        </li>`).join('') : '<li><i>هیچ تۆمارێک نییە</i></li>') + `</ul>`;
+    box.innerHTML = render('قەرزی کێم لەسەرە', others.filter(onDate)) + render('قەرزەکانم', mine.filter(onDate));
+  } catch (err) {
+    box.innerHTML = '<i>هەڵە لە بارکردندا</i>';
+  }
 }
 
 const delOwnersCache = {};
