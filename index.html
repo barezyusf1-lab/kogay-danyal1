@@ -718,13 +718,26 @@
           <button type="button" onclick="saveRole()">پاشەکەوت</button>
         </form>
         <div id="rolePerms" style="margin-top:14px;border-top:1px solid #ddd;padding-top:12px;">
-          <h3 class="owner-list-title">دەسەڵاتەکان</h3>
-          <label class="perm-row"><input type="checkbox" id="perm_view_others"> بینینی «قەرزی کێم لەسەرە»</label>
-          <label class="perm-row"><input type="checkbox" id="perm_view_mine"> بینینی «قەرزەکانم»</label>
-          <label class="perm-row"><input type="checkbox" id="perm_amounts"> پیشاندانی بڕەکان</label>
-          <label class="perm-row"><input type="checkbox" id="perm_info"> دوگمەی زانیاری</label>
-          <label class="perm-row"><input type="checkbox" id="perm_pay"> وەرگرتن/پارەدان</label>
-          <label class="perm-row"><input type="checkbox" id="perm_add"> زیادکردن</label>
+          <div style="display:flex;gap:16px;">
+            <div style="flex:1;">
+              <h3 class="owner-list-title">قەرزی کێم لەسەرە</h3>
+              <label class="perm-row"><input type="checkbox" id="perm_others_view"> بینین</label>
+              <label class="perm-row"><input type="checkbox" id="perm_others_amounts"> بڕەکان</label>
+              <label class="perm-row"><input type="checkbox" id="perm_others_info"> زانیاری</label>
+              <label class="perm-row"><input type="checkbox" id="perm_others_pay"> وەرگرتن/پارەدان</label>
+              <label class="perm-row"><input type="checkbox" id="perm_others_add"> زیادکردن</label>
+              <button type="button" class="search-btn" style="margin-top:8px;" onclick="savePerms('others')">پاشەکەوت</button>
+            </div>
+            <div style="flex:1;">
+              <h3 class="owner-list-title">قەرزەکانم</h3>
+              <label class="perm-row"><input type="checkbox" id="perm_mine_view"> بینین</label>
+              <label class="perm-row"><input type="checkbox" id="perm_mine_amounts"> بڕەکان</label>
+              <label class="perm-row"><input type="checkbox" id="perm_mine_info"> زانیاری</label>
+              <label class="perm-row"><input type="checkbox" id="perm_mine_pay"> وەرگرتن/پارەدان</label>
+              <label class="perm-row"><input type="checkbox" id="perm_mine_add"> زیادکردن</label>
+              <button type="button" class="search-btn" style="margin-top:8px;" onclick="savePerms('mine')">پاشەکەوت</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1429,27 +1442,26 @@ let deputyDataType = 'mine';
 function can(perm) {
   if (!currentUser) return false;
   if (currentUser.role === 'owner') return true;
-  const map = {
-    view_others: 'can_view_others',
-    view_mine: 'can_view_mine',
-    amounts: 'show_amounts',
-    info: 'can_info',
-    pay: 'can_pay',
-    add: 'can_add'
-  };
-  const col = map[perm];
+  const t = deputyDataType || 'mine';
+  const col = t + '_' + perm;
   return currentUser[col] !== false;
+}
+
+function canView(type) {
+  if (!currentUser) return false;
+  if (currentUser.role === 'owner') return true;
+  return currentUser[type + '_view'] !== false;
 }
 
 function setupDepTabs() {
   const t1 = document.getElementById('depTab-mine');
   const t2 = document.getElementById('depTab-others');
-  const showTabs = can('view_mine') && can('view_others');
+  const showTabs = canView('mine') && canView('others');
   document.getElementById('depTabs').style.display = showTabs ? 'flex' : 'none';
-  t1.hidden = !can('view_mine');
-  t2.hidden = !can('view_others');
-  if (!can('view_mine') && can('view_others')) deputyDataType = 'others';
-  if (can('view_mine')) deputyDataType = 'mine';
+  t1.hidden = !canView('mine');
+  t2.hidden = !canView('others');
+  if (!canView('mine') && canView('others')) deputyDataType = 'others';
+  if (canView('mine')) deputyDataType = 'mine';
   document.getElementById('deputyAddBtn').hidden = !can('add');
 }
 
@@ -1567,12 +1579,16 @@ function openRoleModal(id) {
   document.getElementById('r_uid').value = u.uid;
   document.getElementById('r_username').value = u.username;
   document.getElementById('r_role').value = u.role;
-  document.getElementById('perm_view_others').checked = u.can_view_others !== false;
-  document.getElementById('perm_view_mine').checked = u.can_view_mine !== false;
-  document.getElementById('perm_amounts').checked = u.show_amounts !== false;
-  document.getElementById('perm_info').checked = u.can_info !== false;
-  document.getElementById('perm_pay').checked = u.can_pay !== false;
-  document.getElementById('perm_add').checked = u.can_add !== false;
+  document.getElementById('perm_others_view').checked = u.others_view !== false;
+  document.getElementById('perm_others_amounts').checked = u.others_amounts !== false;
+  document.getElementById('perm_others_info').checked = u.others_info !== false;
+  document.getElementById('perm_others_pay').checked = u.others_pay !== false;
+  document.getElementById('perm_others_add').checked = u.others_add !== false;
+  document.getElementById('perm_mine_view').checked = u.mine_view !== false;
+  document.getElementById('perm_mine_amounts').checked = u.mine_amounts !== false;
+  document.getElementById('perm_mine_info').checked = u.mine_info !== false;
+  document.getElementById('perm_mine_pay').checked = u.mine_pay !== false;
+  document.getElementById('perm_mine_add').checked = u.mine_add !== false;
   document.getElementById('rolePerms').style.display = u.role === 'owner' ? 'none' : 'block';
   document.getElementById('roleModal').hidden = false;
 }
@@ -1587,15 +1603,25 @@ async function saveRole() {
   try {
     await sbPatch('app_users', `id=eq.${roleUserId}`, {
       role: document.getElementById('r_role').value,
-      can_view_others: document.getElementById('perm_view_others').checked,
-      can_view_mine: document.getElementById('perm_view_mine').checked,
-      show_amounts: document.getElementById('perm_amounts').checked,
-      can_info: document.getElementById('perm_info').checked,
-      can_pay: document.getElementById('perm_pay').checked,
-      can_add: document.getElementById('perm_add').checked,
     });
     closeRoleModal();
     loadPassUsers();
+  } catch (err) {
+    alert('هەڵە: ' + err.message);
+  }
+}
+
+async function savePerms(section) {
+  if (!roleUserId) return;
+  try {
+    await sbPatch('app_users', `id=eq.${roleUserId}`, {
+      [section + '_view']: document.getElementById('perm_' + section + '_view').checked,
+      [section + '_amounts']: document.getElementById('perm_' + section + '_amounts').checked,
+      [section + '_info']: document.getElementById('perm_' + section + '_info').checked,
+      [section + '_pay']: document.getElementById('perm_' + section + '_pay').checked,
+      [section + '_add']: document.getElementById('perm_' + section + '_add').checked,
+    });
+    alert('پاشەکەوتکرا');
   } catch (err) {
     alert('هەڵە: ' + err.message);
   }
