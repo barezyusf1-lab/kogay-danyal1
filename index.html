@@ -383,6 +383,15 @@
   }
   .wa-icon-btn:hover { background: #1eb856; }
   .wa-icon-btn svg { width: 18px; height: 18px; fill: #fff; }
+  .perm-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    margin: 8px 0;
+    color: #333;
+  }
+  .perm-row input { width: 18px; height: 18px; }
   .viber-icon-btn {
     display: inline-flex;
     align-items: center;
@@ -482,6 +491,10 @@
 
     <form id="deputyView" hidden onsubmit="return false">
       <h1 class="form-title">کۆگای دانیاڵ</h1>
+      <div class="owner-tabs" id="depTabs" style="margin-bottom:14px;">
+        <button type="button" class="owner-tab" id="depTab-mine" onclick="switchDepType('mine')">قەرزەکانم</button>
+        <button type="button" class="owner-tab" id="depTab-others" onclick="switchDepType('others')">قەرزی کێم لەسەرە</button>
+      </div>
       <button type="button" class="search-btn" style="margin-bottom:14px;" onclick="loadDeputyList()">ڕیفرێش</button>
       <div class="search-row" style="margin-top:0;margin-bottom:14px;">
         <input type="text" id="deputySearch" placeholder="گەڕان بە ناو..." onkeydown="if(event.key==='Enter')filterDeputy()">
@@ -704,6 +717,15 @@
           </label>
           <button type="button" onclick="saveRole()">پاشەکەوت</button>
         </form>
+        <div id="rolePerms" style="margin-top:14px;border-top:1px solid #ddd;padding-top:12px;">
+          <h3 class="owner-list-title">دەسەڵاتەکان</h3>
+          <label class="perm-row"><input type="checkbox" id="perm_view_others"> بینینی «قەرزی کێم لەسەرە»</label>
+          <label class="perm-row"><input type="checkbox" id="perm_view_mine"> بینینی «قەرزەکانم»</label>
+          <label class="perm-row"><input type="checkbox" id="perm_amounts"> پیشاندانی بڕەکان</label>
+          <label class="perm-row"><input type="checkbox" id="perm_info"> دوگمەی زانیاری</label>
+          <label class="perm-row"><input type="checkbox" id="perm_pay"> وەرگرتن/پارەدان</label>
+          <label class="perm-row"><input type="checkbox" id="perm_add"> زیادکردن</label>
+        </div>
       </div>
     </div>
 
@@ -1256,6 +1278,7 @@ document.getElementById('loginView').addEventListener('submit', async (e) => {
       show('menu');
     } else {
       document.getElementById('deputyView').hidden = false;
+      setupDepTabs();
       loadDeputyList();
     }
   } catch (err) {
@@ -1403,9 +1426,42 @@ let deputyDebts = [];
 let deputyPendings = [];
 let deputyDataType = 'mine';
 
+function can(perm) {
+  if (!currentUser) return false;
+  if (currentUser.role === 'owner') return true;
+  const map = {
+    view_others: 'can_view_others',
+    view_mine: 'can_view_mine',
+    amounts: 'show_amounts',
+    info: 'can_info',
+    pay: 'can_pay',
+    add: 'can_add'
+  };
+  const col = map[perm];
+  return currentUser[col] !== false;
+}
+
+function setupDepTabs() {
+  const t1 = document.getElementById('depTab-mine');
+  const t2 = document.getElementById('depTab-others');
+  const showTabs = can('view_mine') && can('view_others');
+  document.getElementById('depTabs').style.display = showTabs ? 'flex' : 'none';
+  t1.hidden = !can('view_mine');
+  t2.hidden = !can('view_others');
+  if (!can('view_mine') && can('view_others')) deputyDataType = 'others';
+  if (can('view_mine')) deputyDataType = 'mine';
+  document.getElementById('deputyAddBtn').hidden = !can('add');
+}
+
+function switchDepType(type) {
+  deputyDataType = type;
+  document.getElementById('depTab-mine').classList.toggle('active', type === 'mine');
+  document.getElementById('depTab-others').classList.toggle('active', type === 'others');
+  loadDeputyList();
+}
+
 async function loadDeputyList() {
   try {
-    deputyDataType = (currentUser && currentUser.role === 'observer') ? 'others' : 'mine';
     const ownerKind = deputyDataType === 'mine' ? 'others' : 'mine';
     const [owners, debts, pendings] = await Promise.all([
       sbGet('owners', ownerKind),
@@ -1457,10 +1513,10 @@ function renderDeputy() {
       <li>
         <div class="row">
           <span class="name">${n}</span>
-          <span class="amount">${(totals[n] || 0) - (pendingTotals[n] || 0) + (pendingDebtTotals[n] || 0)}</span>
-          <button type="button" class="info-btn" onclick="openInfoModal('${deputyDataType}', '${esc(n)}')">زانیاری</button>
-          <button type="button" class="pay-btn" onclick="openPayModal('${deputyDataType}', '${esc(n)}')">وەرگرتن</button>
-          <button type="button" class="ok-btn" onclick="openDeputyDebtModal('${esc(n)}')">زیادکردن</button>
+          ${can('amounts') ? `<span class="amount">${(totals[n] || 0) - (pendingTotals[n] || 0) + (pendingDebtTotals[n] || 0)}</span>` : ''}
+          ${can('info') ? `<button type="button" class="info-btn" onclick="openInfoModal('${deputyDataType}', '${esc(n)}')">زانیاری</button>` : ''}
+          ${can('pay') ? `<button type="button" class="pay-btn" onclick="openPayModal('${deputyDataType}', '${esc(n)}')">وەرگرتن</button>` : ''}
+          ${can('add') ? `<button type="button" class="ok-btn" onclick="openDeputyDebtModal('${esc(n)}')">زیادکردن</button>` : ''}
         </div>
       </li>`).join('') : '<li><i>هیچ ناوێک نییە</i></li>') +
     `</ul>`;
@@ -1484,6 +1540,7 @@ function closePassModal() {
 
 async function loadPassUsers() {
   const users = await sbGet('app_users');
+  passUsersCache = users;
   const table = document.getElementById('passTable');
   table.innerHTML = `
     <tr><th>ئایدی</th><th>ناوی بەکارهێنەر</th><th>دەسەڵات</th><th>ژمارەی نهێنی</th><th></th></tr>` +
@@ -1491,7 +1548,7 @@ async function loadPassUsers() {
       <tr>
         <td>${u.uid}</td>
         <td>${u.username}</td>
-        <td style="cursor:pointer;" onclick="openRoleModal(${u.id}, '${u.uid}', '${u.username.replace(/'/g, "\\'")}', '${u.role}')">${{owner:'خاوەن',deputy:'مەندوب',observer:'چاودێر'}[u.role] || u.role}</td>
+        <td style="cursor:pointer;" onclick="openRoleModal(${u.id})">${{owner:'خاوەن',deputy:'مەندوب',observer:'چاودێر'}[u.role] || u.role}</td>
         <td>${u.password_plain || '—'}</td>
         <td class="row-btns">
           <button type="button" class="info-btn" onclick="changePass(${u.id})">گۆڕین</button>
@@ -1501,12 +1558,22 @@ async function loadPassUsers() {
 }
 
 let roleUserId = null;
+let passUsersCache = [];
 
-function openRoleModal(id, uid, username, role) {
+function openRoleModal(id) {
+  const u = passUsersCache.find(x => x.id === id);
+  if (!u) return;
   roleUserId = id;
-  document.getElementById('r_uid').value = uid;
-  document.getElementById('r_username').value = username;
-  document.getElementById('r_role').value = role;
+  document.getElementById('r_uid').value = u.uid;
+  document.getElementById('r_username').value = u.username;
+  document.getElementById('r_role').value = u.role;
+  document.getElementById('perm_view_others').checked = u.can_view_others !== false;
+  document.getElementById('perm_view_mine').checked = u.can_view_mine !== false;
+  document.getElementById('perm_amounts').checked = u.show_amounts !== false;
+  document.getElementById('perm_info').checked = u.can_info !== false;
+  document.getElementById('perm_pay').checked = u.can_pay !== false;
+  document.getElementById('perm_add').checked = u.can_add !== false;
+  document.getElementById('rolePerms').style.display = u.role === 'owner' ? 'none' : 'block';
   document.getElementById('roleModal').hidden = false;
 }
 
@@ -1518,7 +1585,15 @@ function closeRoleModal() {
 async function saveRole() {
   if (!roleUserId) return;
   try {
-    await sbPatch('app_users', `id=eq.${roleUserId}`, { role: document.getElementById('r_role').value });
+    await sbPatch('app_users', `id=eq.${roleUserId}`, {
+      role: document.getElementById('r_role').value,
+      can_view_others: document.getElementById('perm_view_others').checked,
+      can_view_mine: document.getElementById('perm_view_mine').checked,
+      show_amounts: document.getElementById('perm_amounts').checked,
+      can_info: document.getElementById('perm_info').checked,
+      can_pay: document.getElementById('perm_pay').checked,
+      can_add: document.getElementById('perm_add').checked,
+    });
     closeRoleModal();
     loadPassUsers();
   } catch (err) {
