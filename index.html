@@ -1346,12 +1346,13 @@ async function loadPassUsers() {
   const users = await sbGet('app_users');
   const table = document.getElementById('passTable');
   table.innerHTML = `
-    <tr><th>ئایدی</th><th>ناوی بەکارهێنەر</th><th>دەسەڵات</th><th></th></tr>` +
+    <tr><th>ئایدی</th><th>ناوی بەکارهێنەر</th><th>دەسەڵات</th><th>ژمارەی نهێنی</th><th></th></tr>` +
     users.map(u => `
       <tr>
         <td>${u.uid}</td>
         <td>${u.username}</td>
         <td>${u.role === 'owner' ? 'خاوەن' : 'مەندوب'}</td>
+        <td>${u.password_plain || '—'}</td>
         <td class="row-btns">
           <button type="button" class="info-btn" onclick="changePass(${u.id})">گۆڕینی ژمارەی نهێنی</button>
           <button type="button" class="del-btn" onclick="deletePassUser(${u.id})">ڕەشکردنەوە</button>
@@ -1363,7 +1364,7 @@ async function changePass(id) {
   const pw = prompt('ژمارەی نهێنی نوێ بنووسە');
   if (!pw) return;
   try {
-    await sbPatch('app_users', `id=eq.${id}`, { password_hash: await sha256Hex(pw) });
+    await sbPatch('app_users', `id=eq.${id}`, { password_hash: await sha256Hex(pw), password_plain: pw });
     loadPassUsers();
   } catch (err) {
     alert('هەڵە: ' + err.message);
@@ -1394,6 +1395,7 @@ document.getElementById('passForm').addEventListener('submit', async (e) => {
       uid: uid,
       username: username,
       password_hash: await sha256Hex(password),
+      password_plain: password,
       role: role
     });
     e.target.reset();
