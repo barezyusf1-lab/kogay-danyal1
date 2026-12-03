@@ -748,6 +748,19 @@
       </div>
     </div>
 
+    <!-- پۆپ ئەپی گۆڕانکاری تۆماری قەرز -->
+    <div class="modal-overlay" id="debtEditModal" hidden>
+      <div class="modal">
+        <button class="close" type="button" onclick="closeDebtEditModal()">&times;</button>
+        <h2>گۆڕانکاری تۆمار</h2>
+        <label>بڕی قەرز/پارە<input type="number" id="ed_amount"></label>
+        <label>بەروار<input type="date" id="ed_date"></label>
+        <label>ژمارەی پسولە<input type="text" id="ed_receipt"></label>
+        <label>تێبینی<textarea id="ed_notes" rows="2"></textarea></label>
+        <button type="button" class="owner-submit" onclick="saveDebtEdit()">پاشەکەوت</button>
+      </div>
+    </div>
+
     <!-- پۆپ ئەپی چالاکییەکان -->
     <div class="modal-overlay" id="activityModal" hidden>
       <div class="modal">
@@ -923,7 +936,12 @@ function closePayModal() {
   document.getElementById('payModal').hidden = true;
 }
 
+let infoTypeCur = null;
+let infoOwnerCur = null;
+
 async function openInfoModal(type, ownerName) {
+  infoTypeCur = type;
+  infoOwnerCur = ownerName;
   document.getElementById('infoOwner').innerHTML = '<b>بارکردن...</b>';
   document.getElementById('infoRecords').innerHTML = '';
   document.getElementById('infoModal').hidden = false;
@@ -964,6 +982,7 @@ async function openInfoModal(type, ownerName) {
   `;
 
   const debts = ownerDebts;
+  const canEdit = currentUser && currentUser.role === 'owner';
   document.getElementById('infoRecords').innerHTML = debts.map(d => `
     <div class="info-record">
       <span class="amt ${d.amount < 0 ? 'neg' : ''}">${d.amount}</span>
@@ -972,7 +991,57 @@ async function openInfoModal(type, ownerName) {
       ${d.notes ? '<br>' + d.notes : ''}
       ${d.created_by ? `<span class="by">لەلایەن: ${d.created_by}</span>` : ''}
       ${d.receipt_img ? `<br><img src="${d.receipt_img}" alt="پسولە" onclick="openImgModal(this.src)">` : ''}
+      ${canEdit ? `<div class="row-btns" style="margin-top:6px;">
+        <button type="button" class="info-btn" style="font-size:11px;padding:3px 8px;" onclick='editDebtRecord(${JSON.stringify(d)})'>گۆڕانکاری</button>
+        <button type="button" class="del-btn" style="font-size:11px;padding:3px 8px;" onclick="deleteDebtRecord(${d.id})">ڕەشکردنەوە</button>
+      </div>` : ''}
     </div>`).join('') || '<i>هیچ تۆمارێک نییە</i>';
+}
+
+let editingDebt = null;
+
+function editDebtRecord(d) {
+  editingDebt = d;
+  document.getElementById('ed_amount').value = d.amount;
+  document.getElementById('ed_date').value = d.debt_date || '';
+  document.getElementById('ed_receipt').value = d.receipt_no || '';
+  document.getElementById('ed_notes').value = d.notes || '';
+  document.getElementById('debtEditModal').hidden = false;
+}
+
+function closeDebtEditModal() {
+  document.getElementById('debtEditModal').hidden = true;
+  editingDebt = null;
+}
+
+async function saveDebtEdit() {
+  if (!editingDebt) return;
+  try {
+    await sbPatch('debts', `id=eq.${editingDebt.id}`, {
+      amount: parseInt(document.getElementById('ed_amount').value) || 0,
+      debt_date: document.getElementById('ed_date').value || null,
+      receipt_no: document.getElementById('ed_receipt').value.trim() || null,
+      notes: document.getElementById('ed_notes').value.trim() || null,
+    });
+    closeDebtEditModal();
+    openInfoModal(infoTypeCur, infoOwnerCur);
+    loadDebts(infoTypeCur);
+    loadPendingPayments();
+  } catch (err) {
+    alert('هەڵە: ' + err.message);
+  }
+}
+
+async function deleteDebtRecord(id) {
+  if (!confirm('دڵنیایت لەم تۆمارە بسڕیتەوە؟')) return;
+  try {
+    await sbDelete('debts', `id=eq.${id}`);
+    openInfoModal(infoTypeCur, infoOwnerCur);
+    loadDebts(infoTypeCur);
+    loadPendingPayments();
+  } catch (err) {
+    alert('هەڵە: ' + err.message);
+  }
 }
 
 let infoMobile = '';
