@@ -675,6 +675,7 @@
             <select id="prole">
               <option value="owner">خاوەن</option>
               <option value="deputy">مەندوب</option>
+              <option value="observer">چاودێر</option>
             </select>
           </label>
           <button type="submit">پاشەکەوت</button>
@@ -1282,7 +1283,7 @@ document.getElementById('deputyDebtForm').addEventListener('submit', async (e) =
       });
     }
     await sbPost('pending_payments', {
-      type: 'mine',
+      type: deputyDataType,
       owner_name: owner_name,
       amount: parseInt(document.getElementById('dd_amount').value) || 0,
       receipt_no: document.getElementById('dd_receipt_no').value.trim() || null,
@@ -1346,16 +1347,17 @@ async function decidePayment(idx, decision) {
         created_by: p.created_by || null,
       });
       if (isDebt) {
+        const ownerKind = p.type === 'mine' ? 'others' : 'mine';
         const allOwners = await sbGet('owners');
         const src = allOwners.find(o => o.owner_name === p.owner_name);
-        const others = await sbGet('owners', 'others');
-        const exists = others.some(o =>
+        const kindOwners = await sbGet('owners', ownerKind);
+        const exists = kindOwners.some(o =>
           (src && src.uid && o.uid === src.uid) || o.owner_name === p.owner_name);
         if (!exists) {
-          const nums = others.map(o => parseInt(o.uid)).filter(n => !isNaN(n));
+          const nums = kindOwners.map(o => parseInt(o.uid)).filter(n => !isNaN(n));
           const uid = String(Math.max(0, ...nums) + 1);
           await sbPost('owners', {
-            type: 'others',
+            type: ownerKind,
             uid: uid,
             owner_name: p.owner_name,
             mobile: src ? src.mobile : null,
@@ -1377,15 +1379,18 @@ async function decidePayment(idx, decision) {
 let deputyOwners = [];
 let deputyDebts = [];
 let deputyPendings = [];
+let deputyDataType = 'mine';
 
 async function loadDeputyList() {
   try {
+    deputyDataType = (currentUser && currentUser.role === 'observer') ? 'others' : 'mine';
+    const ownerKind = deputyDataType === 'mine' ? 'others' : 'mine';
     const [owners, debts, pendings] = await Promise.all([
-      sbGet('owners', 'others'),
-      sbGet('debts', 'mine'),
+      sbGet('owners', ownerKind),
+      sbGet('debts', deputyDataType),
       sbGet('pending_payments')
     ]);
-    debtsCache['mine'] = debts;
+    debtsCache[deputyDataType] = debts;
     deputyOwners = owners;
     deputyDebts = debts;
     deputyPendings = pendings;
@@ -1407,7 +1412,7 @@ function renderDeputy() {
   }
   const pendingTotals = {};
   const pendingDebtTotals = {};
-  for (const p of deputyPendings.filter(p => p.status === 'pending' && p.type === 'mine')) {
+  for (const p of deputyPendings.filter(p => p.status === 'pending' && p.type === deputyDataType)) {
     const bucket = p.kind === 'debt' ? pendingDebtTotals : pendingTotals;
     bucket[p.owner_name] = (bucket[p.owner_name] || 0) + (p.amount || 0);
   }
@@ -1424,15 +1429,15 @@ function renderDeputy() {
   }
   const esc = s => s.replace(/'/g, "\\'");
   document.getElementById('deputyList').innerHTML = `
-    <h3 class="owner-list-title">قەرزەکانم</h3>
+    <h3 class="owner-list-title">${deputyDataType === 'mine' ? 'قەرزەکانم' : 'قەرزی کێم لەسەرە'}</h3>
     <ul class="debt-list">` +
     (names.length ? names.map(n => `
       <li>
         <div class="row">
           <span class="name">${n}</span>
           <span class="amount">${(totals[n] || 0) - (pendingTotals[n] || 0) + (pendingDebtTotals[n] || 0)}</span>
-          <button type="button" class="info-btn" onclick="openInfoModal('mine', '${esc(n)}')">زانیاری</button>
-          <button type="button" class="pay-btn" onclick="openPayModal('mine', '${esc(n)}')">وەرگرتن</button>
+          <button type="button" class="info-btn" onclick="openInfoModal('${deputyDataType}', '${esc(n)}')">زانیاری</button>
+          <button type="button" class="pay-btn" onclick="openPayModal('${deputyDataType}', '${esc(n)}')">وەرگرتن</button>
           <button type="button" class="ok-btn" onclick="openDeputyDebtModal('${esc(n)}')">زیادکردن</button>
         </div>
       </li>`).join('') : '<li><i>هیچ ناوێک نییە</i></li>') +
@@ -1464,7 +1469,7 @@ async function loadPassUsers() {
       <tr>
         <td>${u.uid}</td>
         <td>${u.username}</td>
-        <td>${u.role === 'owner' ? 'خاوەن' : 'مەندوب'}</td>
+        <td>${{owner:'خاوەن',deputy:'مەندوب',observer:'چاودێر'}[u.role] || u.role}</td>
         <td>${u.password_plain || '—'}</td>
         <td class="row-btns">
           <button type="button" class="info-btn" onclick="changePass(${u.id})">گۆڕین</button>
