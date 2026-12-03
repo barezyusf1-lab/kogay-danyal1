@@ -1015,6 +1015,13 @@ function closeImgModal() {
   document.getElementById('imgModal').hidden = true;
 }
 
+function nextFreeUid(owners) {
+  const used = new Set((owners || []).map(o => parseInt(o.uid, 10)).filter(n => !isNaN(n)));
+  let n = 1;
+  while (used.has(n)) n++;
+  return String(n);
+}
+
 const delOwnersCache = {};
 
 function switchDelTab(type) {
@@ -1033,7 +1040,7 @@ function renderDelOwners(tab, ownerType) {
       <tr>
         <td>${o.uid || ''}</td>
         <td>${o.owner_name}</td>
-        <td><button type="button" class="del-btn" onclick="deleteOwner(${o.id}, '${o.owner_name.replace(/'/g, "\\'")}')">ڕەشکردنەوە</button></td>
+        <td><button type="button" class="del-btn" onclick="deleteOwner(${o.id}, '${o.owner_name.replace(/'/g, "\\'")}', '${o.type}')">ڕەشکردنەوە</button></td>
       </tr>`).join('') || '<tr><td colspan="3"><i>هیچ ناوێک نییە</i></td></tr>';
 }
 
@@ -1051,9 +1058,12 @@ function closeDelOwnerModal() {
   document.getElementById('delOwnerModal').hidden = true;
 }
 
-async function deleteOwner(id, name) {
-  if (!confirm('دڵنیایت لەم ناوە بسڕیتەوە: ' + name + '؟')) return;
+async function deleteOwner(id, name, otype) {
+  if (!confirm('دڵنیایت لەم ناوە بسڕیتەوە: ' + name + '؟ هەموو داتاکانی دەسڕدرێنەوە.')) return;
   try {
+    const debtType = otype === 'mine' ? 'others' : 'mine';
+    await sbDelete('debts', `owner_name=eq.${encodeURIComponent(name)}&type=eq.${debtType}`);
+    await sbDelete('pending_payments', `owner_name=eq.${encodeURIComponent(name)}&type=eq.${debtType}`);
     await sbDelete('owners', `id=eq.${id}`);
     openDelOwnerModal();
   } catch (err) {
@@ -1119,11 +1129,7 @@ async function openOwnerModal() {
   switchOwnerTab('mine');
   await Promise.all([loadOwners('mine'), loadOwners('others')]);
   ['mine', 'others'].forEach(t => {
-    const maxUid = (ownersCache[t] || []).reduce((m, o) => {
-      const n = parseInt(o.uid, 10);
-      return isNaN(n) ? m : Math.max(m, n);
-    }, 0);
-    document.getElementById(t + '_uid').value = String(maxUid + 1);
+    document.getElementById(t + '_uid').value = nextFreeUid(ownersCache[t]);
   });
 }
 
@@ -1196,11 +1202,7 @@ async function addOwner(type) {
   document.getElementById(prefix + '_mobile').value = '';
   document.getElementById(prefix + '_address').value = '';
   await loadOwners(type);
-  const maxUid = (ownersCache[type] || []).reduce((m, o) => {
-    const n = parseInt(o.uid, 10);
-    return isNaN(n) ? m : Math.max(m, n);
-  }, 0);
-  document.getElementById(prefix + '_uid').value = String(maxUid + 1);
+  document.getElementById(prefix + '_uid').value = nextFreeUid(ownersCache[type]);
 }
 
 // وێنەی پسولە: هەڵبژاردن لە فایل یان وێنەگرتن
@@ -1477,8 +1479,7 @@ async function decidePayment(idx, decision) {
         const exists = kindOwners.some(o =>
           (src && src.uid && o.uid === src.uid) || o.owner_name === p.owner_name);
         if (!exists) {
-          const nums = kindOwners.map(o => parseInt(o.uid)).filter(n => !isNaN(n));
-          const uid = String(Math.max(0, ...nums) + 1);
+          const uid = nextFreeUid(kindOwners);
           await sbPost('owners', {
             type: ownerKind,
             uid: uid,
