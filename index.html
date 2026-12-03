@@ -1354,7 +1354,7 @@ async function loadPassUsers() {
         <td>${u.role === 'owner' ? 'خاوەن' : 'مەندوب'}</td>
         <td>${u.password_plain || '—'}</td>
         <td class="row-btns">
-          <button type="button" class="info-btn" onclick="changePass(${u.id})">گۆڕینی ژمارەی نهێنی</button>
+          <button type="button" class="info-btn" onclick="changePass(${u.id})">گۆڕین</button>
           <button type="button" class="del-btn" onclick="deletePassUser(${u.id})">ڕەشکردنەوە</button>
         </td>
       </tr>`).join('');
