@@ -1082,9 +1082,12 @@ function bindReceiptImg() {
 bindReceiptImg();
 
 const debtsCache = {};
+const ownerUidCache = {};
 
 async function loadDebts(type) {
   debtsCache[type] = await sbGet('debts', type);
+  const ownerType = type === 'others' ? 'mine' : 'others';
+  ownerUidCache[type] = await sbGet('owners', ownerType);
   renderDebts(type);
 }
 
@@ -1107,10 +1110,12 @@ function renderDebts(type) {
   const rows = Object.values(grouped);
   const ul = document.getElementById('list-' + type);
   const total = rows.reduce((s, r) => s + r.amount, 0);
+  const uidMap = {};
+  (ownerUidCache[type] || []).forEach(o => { uidMap[o.owner_name] = o.uid || ''; });
   ul.innerHTML = rows.map(r => `
     <li>
       <div class="row">
-        <span class="name">${r.owner_name}</span>
+        <span class="name">${uidMap[r.owner_name] ? '<span style="color:#888;font-weight:400;">' + uidMap[r.owner_name] + ' — </span>' : ''}${r.owner_name}</span>
         <span class="amount">${r.amount}</span>
         <button type="button" class="info-btn" onclick="openInfoModal('${type}', '${r.owner_name.replace(/'/g, "\\'")}')">زانیاری</button>
         <button type="button" class="ok-btn" onclick="openModalForOwner('${type}', '${r.owner_name.replace(/'/g, "\\'")}')">زیادکردن</button>
