@@ -60,6 +60,8 @@
   .menu button.small:hover { background: #545b62; }
   .menu button.red { background: #dc3545; }
   .menu button.red:hover { background: #b02a37; }
+  .menu button.yellow { background: #ffc107; color: #333; }
+  .menu button.yellow:hover { background: #e0a800; }
   button.back {
     position: fixed;
     top: 20px;
@@ -481,14 +483,13 @@
       <button type="submit">چوونەژوورەوە</button>
     </form>
 
-    <button type="button" class="menu button" style="width:100%;margin-bottom:14px;" onclick="openActivityModal()">چالاکییەکان</button>
-
     <div id="loginImg"><img src="ac.jpeg" alt=""></div>
 
     <div class="menu" id="menu" hidden>
       <button type="button" onclick="show('debt-others')">قەرزی کێم لەسەرە</button>
       <button type="button" onclick="show('debt-mine')">قەرزەکانم</button>
       <button type="button" class="red" onclick="openPassModal()">پێدانی ئایدی</button>
+      <button type="button" class="yellow" onclick="openActivityModal()">چالاکییەکان</button>
       <button type="button" class="red" onclick="openDelOwnerModal()">ڕەشکردنەوەی ناوی قەرز</button>
     </div>
 
