@@ -694,7 +694,7 @@
           <button type="button" id="tab-others" class="owner-tab" onclick="switchOwnerTab('others')">قەرزی خەڵک</button>
         </div>
         <div id="ownerPanel-mine" class="owner-panel">
-          <label>ئایدی<input type="text" id="mine_uid" placeholder="ئایدی"></label>
+          <label>ئایدی<input type="text" id="mine_uid" placeholder="ئایدی" readonly></label>
           <label>ناوی خاوەن قەرز<input type="text" id="mine_name" placeholder="ناو"></label>
           <label>ژمارە موبایل<input type="text" id="mine_mobile" placeholder="07xx xxxxxx"></label>
           <label>ناونیشان<input type="text" id="mine_address" placeholder="ناونیشان"></label>
@@ -707,7 +707,7 @@
           <table class="owner-table" id="table-mine"></table>
         </div>
         <div id="ownerPanel-others" class="owner-panel" hidden>
-          <label>ئایدی<input type="text" id="others_uid" placeholder="ئایدی"></label>
+          <label>ئایدی<input type="text" id="others_uid" placeholder="ئایدی" readonly></label>
           <label>ناوی خاوەن قەرز<input type="text" id="others_name" placeholder="ناو"></label>
           <label>ژمارە موبایل<input type="text" id="others_mobile" placeholder="07xx xxxxxx"></label>
           <label>ناونیشان<input type="text" id="others_address" placeholder="ناونیشان"></label>
@@ -989,13 +989,19 @@ function filterOwners(type) {
   renderOwners(type, document.getElementById('search-' + type).value.trim());
 }
 
-function openOwnerModal() {
+async function openOwnerModal() {
   resetOwnerEdit('mine');
   resetOwnerEdit('others');
   document.getElementById('ownerModal').hidden = false;
   switchOwnerTab('mine');
-  loadOwners('mine');
-  loadOwners('others');
+  await Promise.all([loadOwners('mine'), loadOwners('others')]);
+  ['mine', 'others'].forEach(t => {
+    const maxUid = (ownersCache[t] || []).reduce((m, o) => {
+      const n = parseInt(o.uid, 10);
+      return isNaN(n) ? m : Math.max(m, n);
+    }, 0);
+    document.getElementById(t + '_uid').value = String(maxUid + 1);
+  });
 }
 
 function closeOwnerModal() {
@@ -1006,7 +1012,7 @@ let editingOwner = null;
 
 function resetOwnerEdit(type) {
   const prefix = type;
-  document.getElementById(prefix + '_uid').readOnly = false;
+  document.getElementById(prefix + '_uid').readOnly = true;
   document.getElementById(prefix + '_uid').value = '';
   const btn = document.querySelector('#ownerPanel-' + type + ' .owner-submit');
   if (btn) btn.textContent = 'تۆمارکردن';
@@ -1057,17 +1063,21 @@ async function addOwner(type) {
         mobile: mobile,
         address: address,
       });
-      document.getElementById(prefix + '_uid').readOnly = false;
+      document.getElementById(prefix + '_uid').readOnly = true;
     }
   } catch (err) {
     alert('هەڵە: ' + err.message);
     return;
   }
-  document.getElementById(prefix + '_uid').value = '';
   document.getElementById(prefix + '_name').value = '';
   document.getElementById(prefix + '_mobile').value = '';
   document.getElementById(prefix + '_address').value = '';
-  loadOwners(type);
+  await loadOwners(type);
+  const maxUid = (ownersCache[type] || []).reduce((m, o) => {
+    const n = parseInt(o.uid, 10);
+    return isNaN(n) ? m : Math.max(m, n);
+  }, 0);
+  document.getElementById(prefix + '_uid').value = String(maxUid + 1);
 }
 
 // وێنەی پسولە: هەڵبژاردن لە فایل یان وێنەگرتن
