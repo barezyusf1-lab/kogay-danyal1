@@ -487,6 +487,7 @@
       <button type="button" onclick="show('debt-others')">قەرزی کێم لەسەرە</button>
       <button type="button" onclick="show('debt-mine')">قەرزەکانم</button>
       <button type="button" class="red" onclick="openPassModal()">پێدانی ئایدی</button>
+      <button type="button" class="red" onclick="openDelOwnerModal()">ڕەشکردنەوەی ناوی قەرز</button>
     </div>
 
     <form id="deputyView" hidden onsubmit="return false">
@@ -738,6 +739,24 @@
               <button type="button" class="search-btn" style="margin-top:8px;" onclick="savePerms('mine')">پاشەکەوت</button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- پۆپ ئەپی ڕەشکردنەوەی ناوی قەرز -->
+    <div class="modal-overlay" id="delOwnerModal" hidden>
+      <div class="modal">
+        <button class="close" type="button" onclick="closeDelOwnerModal()">&times;</button>
+        <h2>ڕەشکردنەوەی ناوی قەرز</h2>
+        <div class="owner-tabs">
+          <button type="button" id="delTab-others" class="owner-tab active" onclick="switchDelTab('others')">قەرزی کێم لەسەرە</button>
+          <button type="button" id="delTab-mine" class="owner-tab" onclick="switchDelTab('mine')">قەرزەکانم</button>
+        </div>
+        <div id="delPanel-others" class="owner-panel">
+          <table class="owner-table" id="delTable-others"></table>
+        </div>
+        <div id="delPanel-mine" class="owner-panel" hidden>
+          <table class="owner-table" id="delTable-mine"></table>
         </div>
       </div>
     </div>
@@ -994,6 +1013,52 @@ function openImgModal(src) {
 
 function closeImgModal() {
   document.getElementById('imgModal').hidden = true;
+}
+
+const delOwnersCache = {};
+
+function switchDelTab(type) {
+  document.getElementById('delPanel-others').hidden = type !== 'others';
+  document.getElementById('delPanel-mine').hidden = type !== 'mine';
+  document.getElementById('delTab-others').classList.toggle('active', type === 'others');
+  document.getElementById('delTab-mine').classList.toggle('active', type === 'mine');
+}
+
+function renderDelOwners(tab, ownerType) {
+  const owners = delOwnersCache[ownerType] || [];
+  const table = document.getElementById('delTable-' + tab);
+  table.innerHTML = `
+    <tr><th>ئایدی</th><th>ناو</th><th></th></tr>` +
+    owners.map(o => `
+      <tr>
+        <td>${o.uid || ''}</td>
+        <td>${o.owner_name}</td>
+        <td><button type="button" class="del-btn" onclick="deleteOwner(${o.id}, '${o.owner_name.replace(/'/g, "\\'")}')">ڕەشکردنەوە</button></td>
+      </tr>`).join('') || '<tr><td colspan="3"><i>هیچ ناوێک نییە</i></td></tr>';
+}
+
+async function openDelOwnerModal() {
+  document.getElementById('delOwnerModal').hidden = false;
+  switchDelTab('others');
+  const [mine, others] = await Promise.all([sbGet('owners', 'mine'), sbGet('owners', 'others')]);
+  delOwnersCache.mine = mine;
+  delOwnersCache.others = others;
+  renderDelOwners('others', 'mine');
+  renderDelOwners('mine', 'others');
+}
+
+function closeDelOwnerModal() {
+  document.getElementById('delOwnerModal').hidden = true;
+}
+
+async function deleteOwner(id, name) {
+  if (!confirm('دڵنیایت لەم ناوە بسڕیتەوە: ' + name + '؟')) return;
+  try {
+    await sbDelete('owners', `id=eq.${id}`);
+    openDelOwnerModal();
+  } catch (err) {
+    alert('هەڵە: ' + err.message);
+  }
 }
 
 async function loadOwnerOptions(ownerType) {
