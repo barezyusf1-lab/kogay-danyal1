@@ -686,6 +686,27 @@
       </div>
     </div>
 
+    <!-- پۆپ ئەپی گۆڕینی دەسەڵات -->
+    <div class="modal-overlay" id="roleModal" hidden>
+      <div class="modal">
+        <button class="close" type="button" onclick="closeRoleModal()">&times;</button>
+        <h2>گۆڕینی دەسەڵات</h2>
+        <form id="roleForm" onsubmit="return false">
+          <label>ئایدی<input type="text" id="r_uid" readonly></label>
+          <label>ناوی بەکارهێنەر<input type="text" id="r_username" readonly></label>
+          <label>
+            دەسەڵات
+            <select id="r_role">
+              <option value="owner">خاوەن</option>
+              <option value="deputy">مەندوب</option>
+              <option value="observer">چاودێر</option>
+            </select>
+          </label>
+          <button type="button" onclick="saveRole()">پاشەکەوت</button>
+        </form>
+      </div>
+    </div>
+
     <!-- پۆپ ئەپی زیادکردنی ناوی قەرز -->
     <div class="modal-overlay" id="ownerModal" hidden>
       <div class="modal">
@@ -1470,13 +1491,39 @@ async function loadPassUsers() {
       <tr>
         <td>${u.uid}</td>
         <td>${u.username}</td>
-        <td>${{owner:'خاوەن',deputy:'مەندوب',observer:'چاودێر'}[u.role] || u.role}</td>
+        <td style="cursor:pointer;" onclick="openRoleModal(${u.id}, '${u.uid}', '${u.username.replace(/'/g, "\\'")}', '${u.role}')">${{owner:'خاوەن',deputy:'مەندوب',observer:'چاودێر'}[u.role] || u.role}</td>
         <td>${u.password_plain || '—'}</td>
         <td class="row-btns">
           <button type="button" class="info-btn" onclick="changePass(${u.id})">گۆڕین</button>
           <button type="button" class="del-btn" onclick="deletePassUser(${u.id})">ڕەشکردنەوە</button>
         </td>
       </tr>`).join('');
+}
+
+let roleUserId = null;
+
+function openRoleModal(id, uid, username, role) {
+  roleUserId = id;
+  document.getElementById('r_uid').value = uid;
+  document.getElementById('r_username').value = username;
+  document.getElementById('r_role').value = role;
+  document.getElementById('roleModal').hidden = false;
+}
+
+function closeRoleModal() {
+  document.getElementById('roleModal').hidden = true;
+  roleUserId = null;
+}
+
+async function saveRole() {
+  if (!roleUserId) return;
+  try {
+    await sbPatch('app_users', `id=eq.${roleUserId}`, { role: document.getElementById('r_role').value });
+    closeRoleModal();
+    loadPassUsers();
+  } catch (err) {
+    alert('هەڵە: ' + err.message);
+  }
 }
 
 async function changePass(id) {
