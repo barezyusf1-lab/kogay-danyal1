@@ -1605,7 +1605,7 @@ async function loadPendingPayments(type) {
           <button type="button" class="ok-btn" onclick="decidePayment(${p.id}, 'approved')">پەسەندکردن</button>
           <button type="button" class="del-btn" onclick="decidePayment(${p.id}, 'rejected')">ڕەتکردنەوە</button>
         </div>
-      </li>`).join('') : '<li><i>هیچ پارەیەکی چاوەڕوان نییە</i></li>';
+      </li>`).join('');
     box.hidden = false;
   } catch (err) {
     box.hidden = true;
