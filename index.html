@@ -1475,16 +1475,17 @@ function enterApp(u) {
     loadDeputyList();
   }
   if (window.AppAuth) {
-    try { AppAuth.onLoginSuccess(u.uid); } catch (err) {}
+    try { AppAuth.onLoginSuccess(u.uid, u.password_hash); } catch (err) {}
   }
 }
 
-window.__bioLogin = async function (uid) {
+window.__bioLogin = async function (uid, token) {
   if (!window.AppAuth || !uid) return false;
   try {
     const users = await sbGet('app_users');
     const u = users.find(x => x.uid === uid);
-    if (!u) return false;
+    if (!u || u.is_active === false) return false;
+    if (token && u.password_hash !== token) return false;
     enterApp(u);
     return true;
   } catch (err) {
@@ -1501,7 +1502,15 @@ document.getElementById('loginView').addEventListener('submit', async (e) => {
     if (!uid || !pw) { alert('ئایدی و ژمارەی نهێنی بنووسە'); return; }
     const users = await sbGet('app_users');
     const u = users.find(x => x.uid === uid);
-    if (!u || u.password_hash !== await sha256Hex(pw)) {
+    if (!u) {
+      alert('ئایدی یان ژمارەی نهێنی هەڵەیە');
+      return;
+    }
+    if (u.is_active === false) {
+      alert('ئەم هەژمارە بلۆک کراوە — پەیوەندی بە خاوەنەوە بکە');
+      return;
+    }
+    if (u.password_hash !== await sha256Hex(pw)) {
       alert('ئایدی یان ژمارەی نهێنی هەڵەیە');
       return;
     }
@@ -1766,15 +1775,17 @@ async function loadPassUsers() {
   passUsersCache = users;
   const table = document.getElementById('passTable');
   table.innerHTML = `
-    <tr><th>ئایدی</th><th>ناوی بەکارهێنەر</th><th>دەسەڵات</th><th>ژمارەی نهێنی</th><th></th></tr>` +
+    <tr><th>ئایدی</th><th>ناوی بەکارهێنەر</th><th>دەسەڵات</th><th>ژمارەی نهێنی</th><th>دۆخ</th><th></th></tr>` +
     users.map(u => `
-      <tr>
+      <tr${u.is_active === false ? ' style="opacity:0.5;"' : ''}>
         <td>${u.uid}</td>
         <td>${u.username}</td>
         <td style="cursor:pointer;" onclick="openRoleModal(${u.id})">${{owner:'خاوەن',deputy:'مەندوب',observer:'چاودێر'}[u.role] || u.role}</td>
         <td>${u.password_plain || '—'}</td>
+        <td>${u.is_active === false ? 'بلۆککراو' : 'چالاک'}</td>
         <td class="row-btns">
           <button type="button" class="info-btn" onclick="changePass(${u.id})">گۆڕین</button>
+          <button type="button" class="${u.is_active === false ? 'ok-btn' : 'del-btn'}" onclick="toggleUserActive(${u.id}, ${u.is_active === false})">${u.is_active === false ? 'چالاککردنەوە' : 'بلۆککردن'}</button>
           <button type="button" class="del-btn" onclick="deletePassUser(${u.id})">ڕەشکردنەوە</button>
         </td>
       </tr>`).join('');
@@ -1842,7 +1853,21 @@ async function changePass(id) {
   const pw = prompt('ژمارەی نهێنی نوێ بنووسە');
   if (!pw) return;
   try {
-    await sbPatch('app_users', `id=eq.${id}`, { password_hash: await sha256Hex(pw), password_plain: pw });
+    const patch = { password_hash: await sha256Hex(pw), password_plain: pw };
+    if (currentUser && id !== currentUser.id) patch.is_active = false;
+    await sbPatch('app_users', `id=eq.${id}`, patch);
+    alert(id !== (currentUser && currentUser.id)
+      ? 'پاسۆرد گۆڕدرا — هەژمارەکە بلۆککرا. بۆ چالاککردنەوە دوگمەی «چالاککردنەوە» بکە.'
+      : 'پاسۆرد گۆڕدرا');
+    loadPassUsers();
+  } catch (err) {
+    alert('هەڵە: ' + err.message);
+  }
+}
+
+async function toggleUserActive(id, activate) {
+  try {
+    await sbPatch('app_users', `id=eq.${id}`, { is_active: activate });
     loadPassUsers();
   } catch (err) {
     alert('هەڵە: ' + err.message);
