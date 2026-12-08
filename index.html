@@ -1192,16 +1192,13 @@ function closeDelOwnerModal() {
 }
 
 async function deleteOwner(id, name, otype) {
-  if (!confirm('دڵنیایت لەم ناوە بسڕیتەوە: ' + name + '؟ هەموو داتاکانی لە هەموو بەشێک دەسڕدرێنەوە.')) return;
+  if (!confirm('دڵنیایت لەم ناوە بسڕیتەوە: ' + name + '؟ هەموو داتاکانی ئەم بەشە دەسڕدرێنەوە.')) return;
   try {
-    await sbDelete('debts', `owner_name=eq.${encodeURIComponent(name)}`);
-    await sbDelete('pending_payments', `owner_name=eq.${encodeURIComponent(name)}`);
-    await sbDelete('owners', `owner_name=eq.${encodeURIComponent(name)}`);
+    const debtType = otype === 'mine' ? 'others' : 'mine';
+    await sbDelete('debts', `owner_name=eq.${encodeURIComponent(name)}&type=eq.${debtType}`);
+    await sbDelete('pending_payments', `owner_name=eq.${encodeURIComponent(name)}&type=eq.${debtType}`);
+    await sbDelete('owners', `id=eq.${id}`);
     openDelOwnerModal();
-    if (currentView === 'menu') {
-      loadOwners('mine');
-      loadOwners('others');
-    }
   } catch (err) {
     alert('هەڵە: ' + err.message);
   }
