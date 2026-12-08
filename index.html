@@ -1723,9 +1723,15 @@ function renderDeputy() {
   for (const d of deputyDebts) {
     totals[d.owner_name] = (totals[d.owner_name] || 0) + (d.amount || 0);
   }
+  const pendingTotals = {};
+  const pendingDebtTotals = {};
+  for (const p of deputyPendings.filter(p => p.status === 'pending' && p.type === deputyDataType)) {
+    const bucket = p.kind === 'debt' ? pendingDebtTotals : pendingTotals;
+    bucket[p.owner_name] = (bucket[p.owner_name] || 0) + (p.amount || 0);
+  }
   const ownerMap = {};
   deputyOwners.forEach(o => { ownerMap[o.owner_name] = o; });
-  let names = Object.keys(totals);
+  let names = [...new Set([...Object.keys(totals), ...Object.keys(pendingTotals), ...Object.keys(pendingDebtTotals)])];
   if (filter) {
     names = names.filter(n => {
       const o = ownerMap[n] || {};
@@ -1742,7 +1748,7 @@ function renderDeputy() {
       <li>
         <div class="row">
           <span class="name">${ownerMap[n] && ownerMap[n].uid ? '<span style="color:#888;font-weight:400;">' + ownerMap[n].uid + ' — </span>' : ''}${n}</span>
-          ${can('amounts') ? `<span class="amount">${totals[n] || 0}</span>` : ''}
+          ${can('amounts') ? `<span class="amount">${(totals[n] || 0) - (pendingTotals[n] || 0) + (pendingDebtTotals[n] || 0)}</span>` : ''}
           ${can('info') ? `<button type="button" class="info-btn" onclick="openInfoModal('${deputyDataType}', '${esc(n)}')">زانیاری</button>` : ''}
           ${can('pay') ? `<button type="button" class="pay-btn" onclick="openPayModal('${deputyDataType}', '${esc(n)}')">وەرگرتن</button>` : ''}
           ${can('add') ? `<button type="button" class="ok-btn" onclick="openDeputyDebtModal('${esc(n)}')">زیادکردن</button>` : ''}
