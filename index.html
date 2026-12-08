@@ -512,6 +512,9 @@
       <h1 class="form-title">قەرزی کێم لەسەرە</h1>
       <div class="total" id="total-others"></div>
       <button type="button" class="search-btn" style="margin-bottom:10px;" onclick="openActivityModal('others')">چالاکییەکان</button>
+      <div id="pendingBox-others" hidden>
+        <ul class="debt-list" id="pendingList-others"></ul>
+      </div>
       <div class="search-row">
         <input type="text" id="debtSearch-others" placeholder="گەڕان بە ناو..." onkeydown="if(event.key==='Enter')filterDebts('others')">
         <button type="button" class="search-btn" onclick="filterDebts('others')">گەڕان</button>
@@ -901,8 +904,8 @@ function show(view) {
   document.getElementById('addOwnerBtn').hidden = view !== 'menu';
   closeModal();
   closeOwnerModal();
-  if (view === 'debt-others') loadDebts('others');
-  if (view === 'debt-mine') { loadDebts('mine'); loadPendingPayments(); }
+  if (view === 'debt-others') { loadDebts('others'); loadPendingPayments('others'); }
+  if (view === 'debt-mine') { loadDebts('mine'); loadPendingPayments('mine'); }
 }
 
 function openModal() {
@@ -1026,7 +1029,7 @@ async function saveDebtEdit() {
     closeDebtEditModal();
     openInfoModal(infoTypeCur, infoOwnerCur);
     loadDebts(infoTypeCur);
-    loadPendingPayments();
+    loadPendingPayments(infoTypeCur);
   } catch (err) {
     alert('هەڵە: ' + err.message);
   }
@@ -1038,7 +1041,7 @@ async function deleteDebtRecord(id) {
     await sbDelete('debts', `id=eq.${id}`);
     openInfoModal(infoTypeCur, infoOwnerCur);
     loadDebts(infoTypeCur);
-    loadPendingPayments();
+    loadPendingPayments(infoTypeCur);
   } catch (err) {
     alert('هەڵە: ' + err.message);
   }
@@ -1583,15 +1586,15 @@ document.getElementById('deputyDebtForm').addEventListener('submit', async (e) =
 // پارەی وەرگیراوی چاوەڕوان لای خاوەن
 let pendingCache = [];
 
-async function loadPendingPayments() {
-  const box = document.getElementById('pendingBox-mine');
+async function loadPendingPayments(type) {
+  const box = document.getElementById('pendingBox-' + type);
   if (!currentUser || currentUser.role !== 'owner') { box.hidden = true; return; }
   try {
     const all = await sbGet('pending_payments');
-    const pending = all.filter(p => p.status === 'pending');
+    const pending = all.filter(p => p.status === 'pending' && p.type === type);
     pendingCache = pending;
     if (!pending.length) { box.hidden = true; return; }
-    document.getElementById('pendingList-mine').innerHTML = pending.length ? pending.map((p, i) => `
+    document.getElementById('pendingList-' + type).innerHTML = pending.map((p, i) => `
       <li>
         <div class="row">
           <span class="name">${p.owner_name}</span>
@@ -1599,8 +1602,8 @@ async function loadPendingPayments() {
         </div>
         <div class="meta">${p.kind === 'debt' ? 'قەرزی نوێ · ' : ''}${p.debt_date || ''}${p.notes ? ' · ' + p.notes : ''}${p.created_by ? ' · لەلایەن: ' + p.created_by : ''}</div>
         <div class="row-btns" style="margin-top:8px;justify-content:flex-end;">
-          <button type="button" class="ok-btn" onclick="decidePayment(${i}, 'approved')">پەسەندکردن</button>
-          <button type="button" class="del-btn" onclick="decidePayment(${i}, 'rejected')">ڕەتکردنەوە</button>
+          <button type="button" class="ok-btn" onclick="decidePayment(${p.id}, 'approved')">پەسەندکردن</button>
+          <button type="button" class="del-btn" onclick="decidePayment(${p.id}, 'rejected')">ڕەتکردنەوە</button>
         </div>
       </li>`).join('') : '<li><i>هیچ پارەیەکی چاوەڕوان نییە</i></li>';
     box.hidden = false;
@@ -1609,8 +1612,8 @@ async function loadPendingPayments() {
   }
 }
 
-async function decidePayment(idx, decision) {
-  const p = pendingCache[idx];
+async function decidePayment(id, decision) {
+  const p = pendingCache.find(x => x.id === id);
   if (!p) return;
   try {
     if (decision === 'approved') {
@@ -1645,7 +1648,7 @@ async function decidePayment(idx, decision) {
       }
     }
     await sbPatch('pending_payments', `id=eq.${p.id}`, { status: decision });
-    loadPendingPayments();
+    loadPendingPayments(p.type);
     loadDebts('mine');
     loadDebts('others');
   } catch (err) {
