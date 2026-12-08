@@ -1333,6 +1333,30 @@ async function addOwner(type) {
   document.getElementById(prefix + '_uid').value = nextFreeUid(ownersCache[type]);
 }
 
+// وێنەی پسولە: گۆڕینی قەبارە بۆ بچووککردنەوە پێش ناردن بۆ داتابەیس
+function fileToDataUrl(file) {
+  return new Promise(resolve => {
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 1200;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', 0.75));
+      };
+      img.onerror = () => resolve(r.result);
+      img.src = r.result;
+    };
+    r.onerror = () => resolve(null);
+    r.readAsDataURL(file);
+  });
+}
+
 // وێنەی پسولە: هەڵبژاردن لە فایل یان وێنەگرتن
 function bindReceiptImg() {
   const inputs = document.querySelectorAll('#debtForm input[type="file"]');
@@ -1399,11 +1423,7 @@ document.getElementById('debtForm').addEventListener('submit', async (e) => {
   const file = [fd.get('receipt_img'), fd.get('receipt_img_cam')]
     .find(f => f && f.size > 0);
   if (file) {
-    receiptImg = await new Promise(resolve => {
-      const r = new FileReader();
-      r.onload = () => resolve(r.result);
-      r.readAsDataURL(file);
-    });
+    receiptImg = await fileToDataUrl(file);
   }
   await sbPost('debts', {
     type: fd.get('type'),
@@ -1558,11 +1578,7 @@ document.getElementById('deputyDebtForm').addEventListener('submit', async (e) =
     const file = [document.getElementById('dd_img_file'), document.getElementById('dd_img_cam')]
       .map(i => i.files[0]).find(f => f && f.size > 0);
     if (file) {
-      receiptImg = await new Promise(resolve => {
-        const r = new FileReader();
-        r.onload = () => resolve(r.result);
-        r.readAsDataURL(file);
-      });
+      receiptImg = await fileToDataUrl(file);
     }
     await sbPost('pending_payments', {
       type: deputyDataType,
