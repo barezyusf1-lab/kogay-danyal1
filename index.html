@@ -1462,6 +1462,36 @@ document.getElementById('payForm').addEventListener('submit', async (e) => {
   }
 });
 
+function enterApp(u) {
+  document.getElementById('loginView').hidden = true;
+  document.body.classList.remove('login-mode');
+  currentUser = u;
+  document.getElementById('deputyAddBtn').hidden = u.role === 'owner';
+  if (u.role === 'owner') {
+    show('menu');
+  } else {
+    document.getElementById('deputyView').hidden = false;
+    setupDepTabs();
+    loadDeputyList();
+  }
+  if (window.AppAuth) {
+    try { AppAuth.onLoginSuccess(u.uid); } catch (err) {}
+  }
+}
+
+window.__bioLogin = async function (uid) {
+  if (!window.AppAuth || !uid) return false;
+  try {
+    const users = await sbGet('app_users');
+    const u = users.find(x => x.uid === uid);
+    if (!u) return false;
+    enterApp(u);
+    return true;
+  } catch (err) {
+    return false;
+  }
+};
+
 // چوونەژوورەوە
 document.getElementById('loginView').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -1475,17 +1505,7 @@ document.getElementById('loginView').addEventListener('submit', async (e) => {
       alert('ئایدی یان ژمارەی نهێنی هەڵەیە');
       return;
     }
-    document.getElementById('loginView').hidden = true;
-    document.body.classList.remove('login-mode');
-    currentUser = u;
-    document.getElementById('deputyAddBtn').hidden = u.role === 'owner';
-    if (u.role === 'owner') {
-      show('menu');
-    } else {
-      document.getElementById('deputyView').hidden = false;
-      setupDepTabs();
-      loadDeputyList();
-    }
+    enterApp(u);
   } catch (err) {
     alert('هەڵە: ' + err.message);
   }
