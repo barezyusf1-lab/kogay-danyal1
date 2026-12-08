@@ -799,8 +799,8 @@
         <button class="close" type="button" onclick="closeOwnerModal()">&times;</button>
         <h2>زیادکردنی ناوی قەرز</h2>
         <div class="owner-tabs">
-          <button type="button" id="tab-mine" class="owner-tab active" onclick="switchOwnerTab('mine')">قەرزی خۆم</button>
-          <button type="button" id="tab-others" class="owner-tab" onclick="switchOwnerTab('others')">قەرزی خەڵک</button>
+          <button type="button" id="tab-mine" class="owner-tab active" onclick="switchOwnerTab('mine')">قەرزی کێم لەسەرە</button>
+          <button type="button" id="tab-others" class="owner-tab" onclick="switchOwnerTab('others')">قەرزەکانم</button>
         </div>
         <div id="ownerPanel-mine" class="owner-panel">
           <label>ئایدی<input type="text" id="mine_uid" placeholder="ئایدی" readonly></label>
@@ -808,7 +808,7 @@
           <label>ژمارە موبایل<input type="text" id="mine_mobile" placeholder="07xx xxxxxx"></label>
           <label>ناونیشان<input type="text" id="mine_address" placeholder="ناونیشان"></label>
           <button type="button" class="owner-submit" onclick="addOwner('mine')">تۆمارکردن</button>
-          <h3 class="owner-list-title">لیستی قەرزی خۆم</h3>
+          <h3 class="owner-list-title">لیستی قەرزی کێم لەسەرە</h3>
           <div class="search-row">
             <input type="text" id="search-mine" placeholder="گەڕان..." onkeydown="if(event.key==='Enter')filterOwners('mine')">
             <button type="button" class="search-btn" onclick="filterOwners('mine')">گەڕان</button>
@@ -821,7 +821,7 @@
           <label>ژمارە موبایل<input type="text" id="others_mobile" placeholder="07xx xxxxxx"></label>
           <label>ناونیشان<input type="text" id="others_address" placeholder="ناونیشان"></label>
           <button type="button" class="owner-submit" onclick="addOwner('others')">تۆمارکردن</button>
-          <h3 class="owner-list-title">لیستی قەرزی خەڵک</h3>
+          <h3 class="owner-list-title">لیستی قەرزەکانم</h3>
           <div class="search-row">
             <input type="text" id="search-others" placeholder="گەڕان..." onkeydown="if(event.key==='Enter')filterOwners('others')">
             <button type="button" class="search-btn" onclick="filterOwners('others')">گەڕان</button>
