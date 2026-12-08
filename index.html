@@ -1159,8 +1159,8 @@ function switchDelTab(type) {
   document.getElementById('delTab-mine').classList.toggle('active', type === 'mine');
 }
 
-function renderDelOwners(tab, ownerType) {
-  const owners = delOwnersCache[ownerType] || [];
+function renderDelOwners(tab, ownerType, nameSet) {
+  const owners = (delOwnersCache[ownerType] || []).filter(o => !nameSet || nameSet.has(o.owner_name));
   const table = document.getElementById('delTable-' + tab);
   table.innerHTML = `
     <tr><th>ئایدی</th><th>ناو</th><th></th></tr>` +
@@ -1175,11 +1175,16 @@ function renderDelOwners(tab, ownerType) {
 async function openDelOwnerModal() {
   document.getElementById('delOwnerModal').hidden = false;
   switchDelTab('others');
-  const [mine, others] = await Promise.all([sbGet('owners', 'mine'), sbGet('owners', 'others')]);
+  const [mine, others, debtsOthers, debtsMine] = await Promise.all([
+    sbGet('owners', 'mine'), sbGet('owners', 'others'),
+    sbGet('debts', 'others'), sbGet('debts', 'mine')
+  ]);
   delOwnersCache.mine = mine;
   delOwnersCache.others = others;
-  renderDelOwners('others', 'mine');
-  renderDelOwners('mine', 'others');
+  const namesOthers = new Set(debtsOthers.map(d => d.owner_name));
+  const namesMine = new Set(debtsMine.map(d => d.owner_name));
+  renderDelOwners('others', 'mine', namesOthers);
+  renderDelOwners('mine', 'others', namesMine);
 }
 
 function closeDelOwnerModal() {
